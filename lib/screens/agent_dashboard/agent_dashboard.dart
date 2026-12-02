@@ -6,6 +6,7 @@ import 'package:flexiphones/helpers/navigation_helper.dart';
 import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/screens/agent_dashboard/agent_earnings.dart';
 import 'package:flexiphones/screens/agent_dashboard/agent_notifications.dart';
+import 'package:flexiphones/screens/agent_dashboard/stock/add_product_photos_screen.dart';
 import 'package:flexiphones/screens/agent_dashboard/vendor_onboarding/onboard_vendor.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flutter/material.dart';
@@ -455,6 +456,17 @@ class AgentDashboard extends StatelessWidget {
                   subtitle: "Withdraw & earnings",
                   cardColor: cardColor,
                   onTap: onOpenTab == null ? null : () => onOpenTab!(3),
+                ),
+                _ActionTile(
+                  icon: Icons.add_a_photo_rounded,
+                  color: const Color(0xFFAF52DE),
+                  title: "Product photos",
+                  subtitle: "Pictures for a device",
+                  cardColor: cardColor,
+                  onTap: () => NavigationHelper.push(
+                    context,
+                    const AddProductPhotosScreen(),
+                  ),
                 ),
               ],
             ),

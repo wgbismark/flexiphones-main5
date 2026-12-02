@@ -83,7 +83,9 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
         final colors = colorNamesOf(product.colors);
         p.colorSL = colors.isNotEmpty ? colors.first : "";
       }
-      _pickStorage(p, want, force: p.breakDownPrice == null);
+      // Force a re-fetch unless the loaded breakdown really belongs to this
+      // storage — otherwise a previous phone's numbers could be reused.
+      _pickStorage(p, want, force: p.breakDownStorageId != want.id);
     });
   }
 
@@ -92,7 +94,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
     ProductStorage s, {
     bool force = false,
   }) async {
-    if (!force && p.selectedStorage?.id == s.id && p.breakDownPrice != null) {
+    if (!force && p.breakDownStorageId == s.id && p.breakDownPrice != null) {
       return;
     }
     setState(() => _pendingStorageId = s.id);

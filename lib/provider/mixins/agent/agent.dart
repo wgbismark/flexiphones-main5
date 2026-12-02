@@ -8,6 +8,7 @@ import 'package:flexiphones/helpers/api_helper.dart';
 import 'package:flexiphones/helpers/snackbar_helper.dart';
 import 'package:flexiphones/models/agent_m.dart';
 import 'package:flexiphones/models/promo_usage_m.dart';
+import 'package:flexiphones/models/stock_photo_m.dart';
 import 'package:flexiphones/provider/mixins/user/user.dart';
 import 'package:flexiphones/screens/agent_dashboard/agent_home_shell.dart';
 import 'package:flexiphones/screens/agent_dashboard/vendor_onboarding/onboard_vendor_success.dart';
@@ -622,6 +623,538 @@ mixin Agent on User {
     final nav = Navigator.of(context);
     nav.popUntil((route) => route.isFirst);
     nav.push(MaterialPageRoute(builder: (_) => const AgentHomeShell()));
+  }
+
+  // ==================================================================
+  // PHONE SIGN-IN / OTP  (agents only; codes are 6 digits, last 10 min,
+  // work once, 5 wrong tries, 5 codes per number per hour). Screens own
+  // their own controllers and call these, which return result records —
+  // the same style as the momo-change methods.
+  // ==================================================================
+  static int _resendInOf(dynamic body) =>
+      int.tryParse("${body is Map ? body['resend_in'] ?? '' : ''}") ?? 0;
+
+  /// POST /partner/phone/code — [purpose] is `login`, `register` or `reset`.
+  /// For `login`/`reset` the answer is the same whether or not the number
+  /// has an account (nothing is texted when it has none). Disable "Resend"
+  /// for [resendIn] seconds. 429 ([tooMany]) = 5 per number this hour.
+  Future<({bool ok, String message, int resendIn, bool tooMany})>
+      requestPhoneCode(String phone, String purpose) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerPhoneCodePST,
+        data: {"phone": phone.trim(), "purpose": purpose},
+        options: _publicOptions,
+      );
+      if (r.statusCode == 200 && r.data is Map) {
+        return (
+          ok: true,
+          message: "${r.data['message'] ?? "We texted you a 6-digit code."}",
+          resendIn: _resendInOf(r.data),
+          tooMany: false,
+        );
+      }
+      if (r.statusCode == 429) {
+        return (
+          ok: false,
+          message: _apiMessage(
+              r.data, "Too many codes. Please wait an hour and try again."),
+          resendIn: 3600,
+          tooMany: true,
+        );
+      }
+      return (
+        ok: false,
+        message: _apiMessage(r.data, "Could not send the code. Try again."),
+        resendIn: 0,
+        tooMany: false,
+      );
+    } on DioException catch (e) {
+      return (ok: false, message: _dioMessage(e), resendIn: 0, tooMany: false);
+    }
+  }
+
+  /// POST /partner/login — { phone, password } → the usual sign-in session
+  /// (the "Use password" path when a phone number is typed). On success saves
+  /// it and opens the agent shell. 401 when wrong.
+  Future<({bool ok, String message})> phonePasswordLogin(
+    BuildContext context,
+    String phone,
+    String password,
+  ) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerLoginPST,
+        data: {"phone": phone.trim(), "password": password},
+        options: _publicOptions,
+      );
+      if (r.statusCode == 200 && r.data is Map) {
+        await _saveSession(PartnerData.fromJson(r.data));
+        if (context.mounted) {
+          resetAgentAuthForms();
+          openAgentShell(context);
+        }
+        return (ok: true, message: "");
+      }
+      return (
+        ok: false,
+        message: _apiMessage(
+            r.data,
+            r.statusCode == 401
+                ? "The phone number or password is incorrect."
+                : "Sign in failed. Please try again."),
+      );
+    } on DioException catch (e) {
+      return (ok: false, message: _dioMessage(e));
+    }
+  }
+
+  /// POST /partner/phone/login — { phone, code } → the usual sign-in
+  /// session. On success saves it and opens the agent shell.
+  /// 422 `bad_code`, 404 `no_account`.
+  Future<({bool ok, String message})> phoneLogin(
+    BuildContext context,
+    String phone,
+    String code,
+  ) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerPhoneLoginPST,
+        data: {"phone": phone.trim(), "code": code.trim()},
+        options: _publicOptions,
+      );
+      if (r.statusCode == 200 && r.data is Map) {
+        await _saveSession(PartnerData.fromJson(r.data));
+        if (context.mounted) {
+          resetAgentAuthForms();
+          openAgentShell(context);
+        }
+        return (ok: true, message: "");
+      }
+      return (ok: false, message: _apiMessage(r.data, "That code didn't work."));
+    } on DioException catch (e) {
+      return (ok: false, message: _dioMessage(e));
+    }
+  }
+
+  /// POST /partner/phone/register — 201 + token. Password must be 8+ chars
+  /// with upper and lower case, a number and a symbol. On success saves the
+  /// session and opens the shell. 409 `already_registered` → [alreadyRegistered].
+  Future<({bool ok, String message, bool alreadyRegistered})> phoneRegister(
+    BuildContext context, {
+    required String phone,
+    required String code,
+    required String name,
+    required String region,
+    String? address,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerPhoneRegisterPST,
+        data: {
+          "phone": phone.trim(),
+          "code": code.trim(),
+          "name": name.trim(),
+          "region": region.trim(),
+          if (address != null && address.trim().isNotEmpty)
+            "address": address.trim(),
+          "password": password,
+          "password_confirmation": passwordConfirmation,
+        },
+        options: _publicOptions,
+      );
+      if ((r.statusCode == 200 || r.statusCode == 201) && r.data is Map) {
+        await _saveSession(PartnerData.fromJson(r.data));
+        if (context.mounted) {
+          resetAgentAuthForms();
+          openAgentShell(context);
+        }
+        return (ok: true, message: "", alreadyRegistered: false);
+      }
+      final code0 = r.data is Map ? "${r.data['code'] ?? ''}" : '';
+      if (r.statusCode == 409 && code0 == "already_registered") {
+        return (
+          ok: false,
+          message: _apiMessage(r.data,
+              "This number already has an account. Please sign in instead."),
+          alreadyRegistered: true,
+        );
+      }
+      return (
+        ok: false,
+        message: _apiMessage(r.data, "Could not create your account."),
+        alreadyRegistered: false,
+      );
+    } on DioException catch (e) {
+      return (ok: false, message: _dioMessage(e), alreadyRegistered: false);
+    }
+  }
+
+  /// POST /partner/phone/reset-password — { phone, code, password,
+  /// password_confirmation } → 200. The agent then signs in.
+  Future<({bool ok, String message})> phoneResetPassword({
+    required String phone,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerPhoneResetPasswordPST,
+        data: {
+          "phone": phone.trim(),
+          "code": code.trim(),
+          "password": password,
+          "password_confirmation": passwordConfirmation,
+        },
+        options: _publicOptions,
+      );
+      if (r.statusCode == 200) {
+        return (ok: true, message: "Password changed. Please sign in.");
+      }
+      return (
+        ok: false,
+        message: _apiMessage(r.data, "Could not reset your password."),
+      );
+    } on DioException catch (e) {
+      return (ok: false, message: _dioMessage(e));
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Confirming the number while signed in.
+  //   1) POST /partner/phone/confirm/code  { phone } or {} for the one on file
+  //   2) POST /partner/phone/confirm       { phone, code }
+  // GET /partner/profile now returns `phone_verified`.
+  // ------------------------------------------------------------------
+  bool phoneVerified = true;
+
+  /// Step 1 — text a confirmation code. [phone] null/empty confirms the
+  /// number already on the account.
+  Future<({bool ok, String message, int resendIn})> requestPhoneConfirmCode(
+      [String? phone]) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerPhoneConfirmCodePST,
+        data: (phone == null || phone.trim().isEmpty)
+            ? <String, dynamic>{}
+            : {"phone": phone.trim()},
+        options: _authOptions,
+      );
+      if (_handleUnauthorized(r)) {
+        return (ok: false, message: "Your session ended.", resendIn: 0);
+      }
+      if (r.statusCode == 200) {
+        return (
+          ok: true,
+          message: "${r.data is Map ? r.data['message'] ?? "We texted you a code." : "We texted you a code."}",
+          resendIn: _resendInOf(r.data),
+        );
+      }
+      return (
+        ok: false,
+        message: _apiMessage(r.data, "Could not send the code."),
+        resendIn: 0,
+      );
+    } on DioException catch (e) {
+      return (ok: false, message: _dioMessage(e), resendIn: 0);
+    }
+  }
+
+  /// Step 2 — confirm with the code. Saves the number as confirmed.
+  Future<({bool ok, String message})> confirmPhone(
+      String phone, String code) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerPhoneConfirmPST,
+        data: {"phone": phone.trim(), "code": code.trim()},
+        options: _authOptions,
+      );
+      if (_handleUnauthorized(r)) {
+        return (ok: false, message: "Your session ended.");
+      }
+      if (r.statusCode == 200) {
+        phoneVerified = true;
+        notifyListeners();
+        return (ok: true, message: "Your number is confirmed.");
+      }
+      return (ok: false, message: _apiMessage(r.data, "That code didn't work."));
+    } on DioException catch (e) {
+      return (ok: false, message: _dioMessage(e));
+    }
+  }
+
+  /// GET /partner/profile → keeps [phoneVerified] current. Call after a
+  /// phone sign-in: if false, open the confirm-number screen.
+  Future<void> refreshPhoneVerified() async {
+    try {
+      final r = await dio.get(ApiUrls.partnerProfile, options: _authOptions);
+      if (_handleUnauthorized(r)) return;
+      if (r.statusCode == 200 && r.data is Map) {
+        final d = r.data['data'] is Map ? r.data['data'] : r.data;
+        if (d is Map && d['phone_verified'] != null) {
+          phoneVerified = _boolish(d['phone_verified']);
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      debugPrint("!!! [refreshPhoneVerified] $e");
+    }
+  }
+
+  // Some older flags come back as 0/1 instead of true/false (doc §1).
+  static bool _boolish(dynamic v) =>
+      v == true || v == 1 || "$v" == "1" || "$v" == "true";
+
+  // ==================================================================
+  // PRODUCT PHOTOS (doc "agent app: product photos"). Only a super
+  // agent's agent with features.add_products can use these. A device's
+  // pictures can mix ready-made library pictures, an online image search
+  // and the agent's own camera/gallery — up to 8, the first is the main
+  // one. Prepare turns each chosen picture into a `token` (lasts 24h,
+  // only this agent's) that the save-device call sends as photo_tokens[].
+  // ==================================================================
+
+  // Background removal takes a few seconds, so prepare gets a long timeout.
+  static const _prepareTimeout = Duration(seconds: 90);
+
+  /// Like [_authOptions] but WITHOUT a JSON Content-Type: dio sets the
+  /// multipart boundary itself when the body is FormData (photo upload).
+  Options get _authMultipartOptions => Options(
+        headers: {
+          "Accept": "application/json",
+          "Authorization": "Bearer ${partnerData?.token}",
+        },
+        validateStatus: (_) => true,
+        sendTimeout: _prepareTimeout,
+        receiveTimeout: _prepareTimeout,
+      );
+
+  /// JSON prepare (library / web source) — same long timeout as the upload.
+  Options get _authPrepareJsonOptions => Options(
+        headers: {
+          ..._jsonHeaders,
+          "Authorization": "Bearer ${partnerData?.token}",
+        },
+        validateStatus: (_) => true,
+        receiveTimeout: _prepareTimeout,
+      );
+
+  /// GET /partner/stock/photos?brand=&model= — ready-made pictures plus the
+  /// buttons to offer. Call once brand AND model are both filled, and again
+  /// whenever either changes (then drop the previous model's choices).
+  Future<
+      ({
+        bool ok,
+        List<SuggestedPhoto> suggested,
+        PhotoFeatures features,
+        String? message,
+      })> getStockPhotos(String brand, String model) async {
+    try {
+      final r = await dio.get(
+        ApiUrls.partnerStockPhotos,
+        queryParameters: {"brand": brand.trim(), "model": model.trim()},
+        options: _authOptions,
+      );
+      if (_handleUnauthorized(r)) {
+        return (
+          ok: false,
+          suggested: const <SuggestedPhoto>[],
+          features: const PhotoFeatures(),
+          message: "Your session ended.",
+        );
+      }
+      final data = r.data is Map ? (r.data['data'] ?? r.data) : null;
+      if (r.statusCode == 200 && data is Map) {
+        final list = (data['suggested'] as List? ?? const [])
+            .whereType<Map>()
+            .map(SuggestedPhoto.fromJson)
+            .where((s) => s.url.isNotEmpty)
+            .toList();
+        return (
+          ok: true,
+          suggested: list,
+          features: PhotoFeatures.fromJson(data),
+          message: null,
+        );
+      }
+      return (
+        ok: false,
+        suggested: const <SuggestedPhoto>[],
+        features: const PhotoFeatures(),
+        message: _apiMessage(r.data, "Couldn't load pictures."),
+      );
+    } on DioException catch (e) {
+      return (
+        ok: false,
+        suggested: const <SuggestedPhoto>[],
+        features: const PhotoFeatures(),
+        message: _dioMessage(e),
+      );
+    }
+  }
+
+  /// POST /partner/stock/photos/search — paid online search. ONLY call it on
+  /// a button tap, never while typing or on load. On a 200 with
+  /// [searchAvailable] false, hide the search and show NO error. 429 =
+  /// [tooMany] (show [message]); a non-null [message] on success is a plain
+  /// note (e.g. "no pictures found").
+  Future<
+      ({
+        bool ok,
+        bool searchAvailable,
+        List<PhotoSearchResult> results,
+        String? message,
+        bool tooMany,
+      })> searchStockPhotos(String brand, String model) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.partnerStockPhotosSearch,
+        data: {"brand": brand.trim(), "model": model.trim()},
+        options: _authOptions,
+      );
+      if (_handleUnauthorized(r)) {
+        return (
+          ok: false,
+          searchAvailable: true,
+          results: const <PhotoSearchResult>[],
+          message: "Your session ended.",
+          tooMany: false,
+        );
+      }
+      final data = r.data is Map ? (r.data['data'] ?? r.data) : null;
+      if (r.statusCode == 200 && data is Map) {
+        final list = (data['results'] as List? ?? const [])
+            .whereType<Map>()
+            .map(PhotoSearchResult.fromJson)
+            .where((x) => x.thumbUrl.isNotEmpty)
+            .toList();
+        return (
+          ok: true,
+          searchAvailable: _boolish(data['search_available']),
+          results: list,
+          message: data['message'] == null ? null : "${data['message']}",
+          tooMany: false,
+        );
+      }
+      if (r.statusCode == 429) {
+        return (
+          ok: false,
+          searchAvailable: true,
+          results: const <PhotoSearchResult>[],
+          message:
+              _apiMessage(r.data, "Too many searches. Please wait and try again."),
+          tooMany: true,
+        );
+      }
+      return (
+        ok: false,
+        searchAvailable: true,
+        results: const <PhotoSearchResult>[],
+        message: _apiMessage(r.data, "Couldn't search right now."),
+        tooMany: false,
+      );
+    } on DioException catch (e) {
+      return (
+        ok: false,
+        searchAvailable: true,
+        results: const <PhotoSearchResult>[],
+        message: _dioMessage(e),
+        tooMany: false,
+      );
+    }
+  }
+
+  /// POST /partner/stock/photos/prepare — prepare exactly ONE photo. Pass one
+  /// source only:
+  ///   • own photo → [filePath] (already resized ≤1600px / ≈85% JPEG, ≤2MB)
+  ///   • ready-made → [libraryId] + [brand] + [model]
+  ///   • online result → [webId] + [brand] + [model]
+  /// [removeBackground] defaults on the server (on for own, off for the
+  /// others); pass false for "Use original". 201 → token (24h) + preview_url.
+  /// Allow at least 60s; prepare photos one after another, not all at once.
+  Future<
+      ({
+        bool ok,
+        String? token,
+        String? previewUrl,
+        bool backgroundRemoved,
+        String? message,
+      })> prepareStockPhoto({
+    String? filePath,
+    int? libraryId,
+    String? webId,
+    String? brand,
+    String? model,
+    bool? removeBackground,
+  }) async {
+    try {
+      final Response r;
+      if (filePath != null) {
+        final form = FormData.fromMap({
+          "photo":
+              await MultipartFile.fromFile(filePath, filename: "photo.jpg"),
+          if (removeBackground != null)
+            "remove_background": removeBackground ? "1" : "0",
+        });
+        r = await dio.post(
+          ApiUrls.partnerStockPhotosPrepare,
+          data: form,
+          options: _authMultipartOptions,
+        );
+      } else {
+        r = await dio.post(
+          ApiUrls.partnerStockPhotosPrepare,
+          data: {
+            if (libraryId != null) "library_id": libraryId,
+            if (webId != null) "web_id": webId,
+            if (brand != null) "brand": brand.trim(),
+            if (model != null) "model": model.trim(),
+            if (removeBackground != null)
+              "remove_background": removeBackground ? 1 : 0,
+          },
+          options: _authPrepareJsonOptions,
+        );
+      }
+      if (_handleUnauthorized(r)) {
+        return (
+          ok: false,
+          token: null,
+          previewUrl: null,
+          backgroundRemoved: false,
+          message: "Your session ended.",
+        );
+      }
+      final data = r.data is Map ? (r.data['data'] ?? r.data) : null;
+      if ((r.statusCode == 200 || r.statusCode == 201) &&
+          data is Map &&
+          data['token'] != null) {
+        return (
+          ok: true,
+          token: "${data['token']}",
+          previewUrl: "${data['preview_url'] ?? ''}",
+          backgroundRemoved: _boolish(data['background_removed']),
+          message: null,
+        );
+      }
+      return (
+        ok: false,
+        token: null,
+        previewUrl: null,
+        backgroundRemoved: false,
+        message: _apiMessage(r.data, "Couldn't prepare that photo. Try another."),
+      );
+    } on DioException catch (e) {
+      return (
+        ok: false,
+        token: null,
+        previewUrl: null,
+        backgroundRemoved: false,
+        message: _dioMessage(e),
+      );
+    }
   }
 
   // ------------------------------------------------------------------

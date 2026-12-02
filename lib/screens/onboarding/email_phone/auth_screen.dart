@@ -4,6 +4,7 @@ import 'package:flexiphones/helpers/assets_helper.dart';
 import 'package:flexiphones/helpers/navigation_helper.dart';
 import 'package:flexiphones/helpers/social_auth.dart';
 import 'package:flexiphones/provider/provider_class.dart';
+import 'package:flexiphones/screens/onboarding/agent/agent_phone_signin.dart';
 import 'package:flexiphones/screens/onboarding/agent/agent_signup.dart';
 import 'package:flexiphones/screens/onboarding/forgot_password.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
@@ -454,6 +455,20 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => NavigationHelper.push(
+                  context,
+                  const AgentPhoneSignin(),
+                ),
+                icon: Icon(Icons.phone_android, size: 18, color: ch.primary),
+                label: Text(
+                  "Agent? Sign in with your phone",
+                  style: ptstyle(size: 13, weight: 700, color: ch.primary),
                 ),
               ),
             ),

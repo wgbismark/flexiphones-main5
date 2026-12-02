@@ -176,6 +176,71 @@ class ApiUrls {
   static const customerAgentStatusGET = "$customer/agent-status";
   static const customerBecomeAgentPST = "$customer/become-agent";
 
+  //?PARTNER — PHONE SIGN-IN / OTP (agents only; codes are 6 digits, 10 min)
+  // purpose: login | register | reset
+  static const partnerPhoneCodePST = "$partner/phone/code";
+  static const partnerPhoneLoginPST = "$partner/phone/login";
+  static const partnerPhoneRegisterPST = "$partner/phone/register";
+  static const partnerPhoneResetPasswordPST = "$partner/phone/reset-password";
+  // Confirming the number while signed in
+  static const partnerPhoneConfirmCodePST = "$partner/phone/confirm/code";
+  static const partnerPhoneConfirmPST = "$partner/phone/confirm";
+
+  //?PARTNER — DASHBOARD (network/status/features/counts/money/todo)
+  static const partnerDashboard = "$partner/dashboard";
+
+  //?PARTNER — VENDOR PROFILE (every agent, read-only for independents)
+  static String partnerVendorProfile(int vendorId) =>
+      "$partner/vendors/$vendorId";
+  static String partnerVendorProfileProducts(int vendorId) =>
+      "$partner/vendors/$vendorId/products";
+
+  //?PARTNER — STOCKING (super agent's agents; features.add_products)
+  // Vendors this agent can stock
+  static const partnerStockVendors = "$partner/stock/vendors";
+  // A vendor's devices (list GET / create POST)
+  static String partnerStockVendorProducts(int vendorId) =>
+      "$partner/stock/vendors/$vendorId/products";
+  // Add-device form (brands, sale modes, interest, limits, warnings)
+  static String partnerStockVendorForm(int vendorId) =>
+      "$partner/stock/vendors/$vendorId/form";
+  // TAC field check: ?brand=&model=
+  static const partnerStockTacCheck = "$partner/stock/tac-check";
+  // What a customer would pay: ?cash_price=&interest_rate=
+  static String partnerStockPricePreview(int vendorId) =>
+      "$partner/stock/vendors/$vendorId/price-preview";
+  // One device (GET read / POST update / DELETE)
+  static String partnerStockProduct(int productId) =>
+      "$partner/stock/products/$productId";
+  // A device's phones (GET list / POST add)
+  static String partnerStockProductPhones(int productId) =>
+      "$partner/stock/products/$productId/phones";
+  // Retry a waiting/failed phone
+  static String partnerStockPhoneRetry(int productId, int phoneId) =>
+      "$partner/stock/products/$productId/phones/$phoneId/retry";
+  // One phone (PATCH edit color/variant / DELETE)
+  static String partnerStockPhone(int productId, int phoneId) =>
+      "$partner/stock/products/$productId/phones/$phoneId";
+  // After a scan: ?imei=
+  static const partnerStockCheckImei = "$partner/stock/check-imei";
+  // Warning lists per action (create_product, add_phones, …)
+  static const partnerStockWarnings = "$partner/stock/warnings";
+
+  //?PARTNER — PRODUCT PHOTOS (doc "agent app: product photos")
+  // Ready-made library pictures: ?brand=&model=
+  static const partnerStockPhotos = "$partner/stock/photos";
+  // Paid online image search (ONLY on a button tap): { brand, model }
+  static const partnerStockPhotosSearch = "$partner/stock/photos/search";
+  // Prepare one photo (own multipart `photo`, or `library_id`/`web_id`
+  // + brand/model), optional remove_background. Returns token + preview_url.
+  static const partnerStockPhotosPrepare = "$partner/stock/photos/prepare";
+
+  //?PARTNER — IDENTITY (new) + NETWORK (super agent) PAYMENTS
+  static const partnerIdentityPST = "$partner/identity";
+  static const partnerNetworkPayments = "$partner/network/payments";
+  static String partnerNetworkPayment(String reference) =>
+      "$partner/network/payments/$reference";
+
   /// Some endpoints (e.g. product detail) return a full absolute image
   /// URL already (e.g. placeholder.com links), while others return a
   /// bare filename that needs [ImageBase] prefixed. Blindly prefixing

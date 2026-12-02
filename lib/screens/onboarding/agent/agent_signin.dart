@@ -1,5 +1,6 @@
 import 'package:flexiphones/extensions/value_validation.dart';
 import 'package:flexiphones/provider/provider_class.dart';
+import 'package:flexiphones/screens/onboarding/agent/agent_phone_signin.dart';
 import 'package:flexiphones/screens/onboarding/forgot_password.dart';
 import 'package:flexiphones/shared_widgets/bgw.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
@@ -134,6 +135,43 @@ class _AgentSigninState extends State<AgentSignin> {
                           child: Text(
                             "Sign in",
                             style: ptstyle(size: 13, weight: 600),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Center(
+                        child: Text(
+                          "- or -",
+                          style: ptstyle(
+                              size: 12,
+                              weight: 600,
+                              color: ch.onSurfaceVariant),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 48,
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: p.agentLoading
+                              ? null
+                              : () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const AgentPhoneSignin(),
+                                    ),
+                                  ),
+                          icon: Icon(Icons.phone_android,
+                              size: 18, color: ch.primary),
+                          label: Text(
+                            "Sign in with phone number",
+                            style: ptstyle(
+                                size: 13, weight: 600, color: ch.primary),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(
+                                color: ch.primary.withOpacity(0.5)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
                           ),
                         ),
                       ),

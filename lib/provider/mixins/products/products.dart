@@ -29,6 +29,10 @@ mixin Products on ChangeNotifier {
   Order? orderData;
   Package? orderDataPackages;
   BreakdownResponse? breakDownPrice;
+  /// The storage id [breakDownPrice] was fetched for. Pairs the breakdown to
+  /// its storage so another phone's/storage's numbers (down payment, daily)
+  /// are never shown by mistake. null when no breakdown is loaded.
+  int? breakDownStorageId;
   ProductStorage? selectedStorage;
   List<ProductModel> products = [];
   List<ProductModel> recentlyViewedProducts = [];
@@ -424,6 +428,10 @@ mixin Products on ChangeNotifier {
     bool ofl = userData == null;
     loadingProduct = true;
     productDetailsError = null;
+    // Opening a different phone must not keep the last phone's payment plan
+    // (down payment / daily). Drop it so the sheet re-fetches for this phone.
+    breakDownPrice = null;
+    breakDownStorageId = null;
     notifyListeners();
 
     try {
@@ -695,6 +703,7 @@ mixin Products on ChangeNotifier {
   Future<void> getProductPB(id) async {
     loadingPBD = true;
     breakDownPrice = null; // never show another storage's numbers
+    breakDownStorageId = null;
     notifyListeners();
     try {
       final options = Options(
@@ -718,6 +727,7 @@ mixin Products on ChangeNotifier {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         breakDownPrice = BreakdownResponse.fromJson(response.data);
+        breakDownStorageId = int.tryParse("$id");
       }
     } catch (_) {
     } finally {
