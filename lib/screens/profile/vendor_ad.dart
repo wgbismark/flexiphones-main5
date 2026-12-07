@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -184,7 +185,7 @@ class VendorBanner extends StatelessWidget {
 
                     style: IconButton.styleFrom(
                       padding: EdgeInsets.zero,
-                      backgroundColor: Colors.white,
+                      backgroundColor: Neu.bg(context),
                       foregroundColor: Colors.black,
                       shape: const CircleBorder(),
                     ),

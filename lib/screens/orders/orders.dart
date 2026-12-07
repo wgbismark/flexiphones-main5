@@ -10,12 +10,12 @@ import 'package:flexiphones/screens/profile/sub_pages/repayment_calendar.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart' show titleCase;
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 const _blue = Color(0xFF0071E3);
-const _bg = Color(0xFFF2F4F7);
 
 /// Orders: a big title, a repayments card for running plans, a sliding
 /// filter (All / Placed / Delivered / Cancelled) and one card per order
@@ -51,7 +51,7 @@ class _OrdersState extends State<Orders> {
     final locked = running.where((o) => o.isDeviceLocked).length;
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Neu.bg(context),
       body: RefreshIndicator(
         onRefresh: () => p.getOrders(refresh: true, next: false),
         child: NotificationListener<ScrollNotification>(
@@ -415,7 +415,7 @@ class OrderCard extends StatelessWidget {
                   height: 72,
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
-                    color: _bg,
+                    color: Neu.bg(context),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Image.network(
@@ -552,6 +552,60 @@ class OrderCard extends StatelessWidget {
                       "GHS ${item.dailyPayment}/day",
                       style: ptstyle(size: 11.5, weight: 600, color: _blue),
                     ),
+                ],
+              ),
+            ],
+            // "Got your phone?" prompt on the list, or a quiet "Received".
+            if (item.receipt?.canConfirm == true) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: _blue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.phone_iphone_rounded,
+                      size: 15,
+                      color: _blue,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        "Got it? Confirm you received your phone",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ptstyle(size: 11.5, weight: 700, color: _blue),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: _blue,
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (item.receipt?.received == true) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.verified_rounded,
+                    size: 14,
+                    color: Color(0xFF30A14E),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    "Received",
+                    style: ptstyle(
+                      size: 11.5,
+                      weight: 700,
+                      color: const Color(0xFF30A14E),
+                    ),
+                  ),
                 ],
               ),
             ],

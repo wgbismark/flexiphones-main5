@@ -6,24 +6,35 @@ class VendorsResponse {
   final String message;
   final VendorsData vendors;
 
+  /// Ghana regions the shops can be filtered by; sent alongside the list.
+  final List<String> regions;
+
   VendorsResponse({
     required this.status,
     required this.message,
     required this.vendors,
+    this.regions = const [],
   });
 
   factory VendorsResponse.fromJson(json) {
+    final raw = json['regions'];
     return VendorsResponse(
-      status: json['status'],
-      message: json['message'],
+      status: json['status']?.toString() ?? "",
+      message: json['message']?.toString() ?? "",
       vendors: VendorsData.fromJson(json['vendors']),
+      regions:
+          raw is List
+              ? raw.map((e) => "$e").where((e) => e.isNotEmpty).toList()
+              : const [],
     );
   }
 }
 
 class VendorsData {
   final List<Vendor> data;
-  final String path;
+
+  /// Nullable: the search/filter response may not include `path`.
+  final String? path;
   final int perPage;
   final String? nextCursor;
   final String? nextPageUrl;
@@ -32,8 +43,8 @@ class VendorsData {
 
   VendorsData({
     required this.data,
-    required this.path,
-    required this.perPage,
+    this.path,
+    this.perPage = 20,
     this.nextCursor,
     this.nextPageUrl,
     this.prevCursor,
@@ -41,14 +52,18 @@ class VendorsData {
   });
 
   factory VendorsData.fromJson(json) {
+    final list = json['data'];
     return VendorsData(
-      data: List<Vendor>.from(json['data'].map((x) => Vendor.fromJson(x))),
-      path: json['path'],
-      perPage: json['per_page'],
-      nextCursor: json['next_cursor'],
-      nextPageUrl: json['next_page_url'],
-      prevCursor: json['prev_cursor'],
-      prevPageUrl: json['prev_page_url'],
+      data:
+          list is List
+              ? List<Vendor>.from(list.map((x) => Vendor.fromJson(x)))
+              : const [],
+      path: json['path']?.toString(),
+      perPage: int.tryParse("${json['per_page'] ?? ''}") ?? 20,
+      nextCursor: json['next_cursor']?.toString(),
+      nextPageUrl: json['next_page_url']?.toString(),
+      prevCursor: json['prev_cursor']?.toString(),
+      prevPageUrl: json['prev_page_url']?.toString(),
     );
   }
 }

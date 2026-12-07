@@ -480,6 +480,309 @@ mixin User on BaseNotifier {
     await getUserDetails();
   }
 
+  // ==================================================================
+  // CUSTOMER PHONE SIGN-UP / SIGN-IN (doc "customer app: phone number
+  // sign-up / sign-in"). Codes are 5 digits, last 10 minutes, one use.
+  // Screens own their own controllers and call these, which return result
+  // records. On success the session is saved and the app opens — the phone
+  // is already on the account, so the "add your phone" prompt is NEVER
+  // shown for a customer who joined or signed in by phone.
+  // ==================================================================
+  Options get _phoneAuthOptions =>
+      Options(headers: _jsonHeaders, validateStatus: (_) => true);
+
+  int _custResendIn(dynamic body) {
+    final data = body is Map ? body['data'] : null;
+    final v = (data is Map ? data['resend_in'] : null) ??
+        (body is Map ? body['resend_in'] : null);
+    return int.tryParse("$v") ?? 0;
+  }
+
+  /// Saves a customer session from a phone-auth response (token at the top
+  /// level, user in `data`) and opens the app. Clears any queued add-phone
+  /// prompt — they just proved a phone number, so we never ask for one.
+  Future<void> _saveCustomerPhoneSession(BuildContext context, Map body) async {
+    final payload = {
+      'status': body['status'] ?? 'success',
+      'message': body['message'],
+      'token': body['token'],
+      'expires_in': body['expires_in'],
+      'data': body['data'],
+    };
+    await DS.storage.write(key: "user", value: jsonEncode(stampExpiry(payload)));
+    await getUserDetails();
+    pendingPhonePrompt = null;
+    phoneController.clear();
+    if (context.mounted) {
+      NavigationHelper.pushAndRemoveUntil(context, InitScreen());
+    }
+  }
+
+  /// POST /customer/phone/send-code — { phone }. 429 too_many_codes,
+  /// 503 sms_failed. Disable "Resend" for [resendIn] seconds.
+  Future<({bool ok, String message, int resendIn, bool tooMany})>
+      requestCustomerPhoneCode(String phone) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.customerPhoneSendCodePST,
+        data: {"phone": phone.trim()},
+        options: _phoneAuthOptions,
+      );
+      if (r.statusCode == 200 && r.data is Map) {
+        return (
+          ok: true,
+          message: "${(r.data as Map)['message'] ?? "We sent you a 5-digit code."}",
+          resendIn: _custResendIn(r.data),
+          tooMany: false,
+        );
+      }
+      if (r.statusCode == 429) {
+        return (
+          ok: false,
+          message: _errorText(
+              r.data, "Too many codes. Please wait a while and try again."),
+          resendIn: 3600,
+          tooMany: true,
+        );
+      }
+      return (
+        ok: false,
+        message: _errorText(r.data, "Could not send the code. Try again."),
+        resendIn: 0,
+        tooMany: false,
+      );
+    } catch (e) {
+      debugPrint("!!! [requestCustomerPhoneCode] $e");
+      return (
+        ok: false,
+        message: "Check your internet connection and try again.",
+        resendIn: 0,
+        tooMany: false,
+      );
+    }
+  }
+
+  /// POST /customer/phone/verify — { phone, code }. The server decides:
+  ///   code "signed_in"              → saved + home (existing customer), or
+  ///   code "registration_required" → returns a [registrationToken] (+ any
+  ///   known name/address) so the sign-up form can finish a new number.
+  Future<
+      ({
+        bool ok,
+        String message,
+        String code,
+        String registrationToken,
+        String? name,
+        String? address,
+      })> verifyCustomerPhone(
+    BuildContext context,
+    String phone,
+    String code,
+  ) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.customerPhoneVerifyPST,
+        data: {"phone": phone.trim(), "code": code.trim()},
+        options: _phoneAuthOptions,
+      );
+      final body =
+          r.data is Map ? Map<String, dynamic>.from(r.data as Map) : {};
+      final data = body['data'] is Map
+          ? Map<String, dynamic>.from(body['data'] as Map)
+          : <String, dynamic>{};
+      final resultCode = "${body['code'] ?? ''}";
+      if (r.statusCode == 200 && resultCode == "signed_in") {
+        await _saveCustomerPhoneSession(context, body);
+        return (
+          ok: true,
+          message: "",
+          code: "signed_in",
+          registrationToken: "",
+          name: null,
+          address: null,
+        );
+      }
+      if (r.statusCode == 200 && resultCode == "registration_required") {
+        return (
+          ok: true,
+          message: "${body['message'] ?? ''}",
+          code: "registration_required",
+          registrationToken: "${data['registration_token'] ?? ''}",
+          name: data['name']?.toString(),
+          address: data['address']?.toString(),
+        );
+      }
+      return (
+        ok: false,
+        message: _errorText(r.data, "That code didn't work."),
+        code: "",
+        registrationToken: "",
+        name: null,
+        address: null,
+      );
+    } catch (e) {
+      debugPrint("!!! [verifyCustomerPhone] $e");
+      return (
+        ok: false,
+        message: "Check your internet connection and try again.",
+        code: "",
+        registrationToken: "",
+        name: null,
+        address: null,
+      );
+    }
+  }
+
+  /// POST /customer/phone/register — finishes a new number. 201 + token.
+  /// password is optional. 403 registration_expired, 409 already_registered.
+  Future<({bool ok, String message, bool alreadyRegistered, bool expired})>
+      customerPhoneRegister(
+    BuildContext context, {
+    required String phone,
+    required String registrationToken,
+    required String name,
+    required String address,
+    String? password,
+    String? passwordConfirmation,
+    String? referralCode,
+  }) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.customerPhoneRegisterPST,
+        data: {
+          "phone": phone.trim(),
+          "registration_token": registrationToken,
+          "name": name.trim(),
+          if (address.trim().isNotEmpty) "address": address.trim(),
+          if (password != null && password.isNotEmpty) ...{
+            "password": password,
+            "password_confirmation": passwordConfirmation ?? password,
+          },
+          if (referralCode != null && referralCode.trim().isNotEmpty)
+            "referral_code": referralCode.trim(),
+        },
+        options: _phoneAuthOptions,
+      );
+      final body =
+          r.data is Map ? Map<String, dynamic>.from(r.data as Map) : {};
+      final c = "${body['code'] ?? ''}";
+      if ((r.statusCode == 200 || r.statusCode == 201) && c == "signed_in") {
+        await _saveCustomerPhoneSession(context, body);
+        return (ok: true, message: "", alreadyRegistered: false, expired: false);
+      }
+      if (r.statusCode == 409 && c == "already_registered") {
+        return (
+          ok: false,
+          message: _errorText(r.data,
+              "This number already has an account. Please sign in instead."),
+          alreadyRegistered: true,
+          expired: false,
+        );
+      }
+      if (r.statusCode == 403 && c == "registration_expired") {
+        return (
+          ok: false,
+          message:
+              _errorText(r.data, "This took too long. Please start again."),
+          alreadyRegistered: false,
+          expired: true,
+        );
+      }
+      return (
+        ok: false,
+        message: _errorText(r.data, "Could not create your account."),
+        alreadyRegistered: false,
+        expired: false,
+      );
+    } catch (e) {
+      debugPrint("!!! [customerPhoneRegister] $e");
+      return (
+        ok: false,
+        message: "Check your internet connection and try again.",
+        alreadyRegistered: false,
+        expired: false,
+      );
+    }
+  }
+
+  /// POST /customer/phone/login — { phone, password }. 401 wrong_login,
+  /// 403 account_inactive, 429 too_many_attempts.
+  Future<({bool ok, String message})> customerPhonePasswordLogin(
+    BuildContext context,
+    String phone,
+    String password,
+  ) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.customerPhoneLoginPST,
+        data: {"phone": phone.trim(), "password": password},
+        options: _phoneAuthOptions,
+      );
+      final body =
+          r.data is Map ? Map<String, dynamic>.from(r.data as Map) : {};
+      if (r.statusCode == 200 && "${body['code'] ?? ''}" == "signed_in") {
+        await _saveCustomerPhoneSession(context, body);
+        return (ok: true, message: "");
+      }
+      return (
+        ok: false,
+        message: _errorText(
+            r.data,
+            r.statusCode == 401
+                ? "The phone number or password is incorrect."
+                : r.statusCode == 429
+                    ? "Too many tries. Wait 15 minutes or use a code."
+                    : "Sign in failed. Please try again."),
+      );
+    } catch (e) {
+      debugPrint("!!! [customerPhonePasswordLogin] $e");
+      return (
+        ok: false,
+        message: "Check your internet connection and try again.",
+      );
+    }
+  }
+
+  /// POST /customer/phone/reset-password — { phone, code, password,
+  /// password_confirmation }. On success it signs them in. 400 wrong_code,
+  /// 404 no_account.
+  Future<({bool ok, String message})> customerPhoneResetPassword(
+    BuildContext context, {
+    required String phone,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.customerPhoneResetPasswordPST,
+        data: {
+          "phone": phone.trim(),
+          "code": code.trim(),
+          "password": password,
+          "password_confirmation": passwordConfirmation,
+        },
+        options: _phoneAuthOptions,
+      );
+      final body =
+          r.data is Map ? Map<String, dynamic>.from(r.data as Map) : {};
+      if (r.statusCode == 200 && "${body['code'] ?? ''}" == "signed_in") {
+        await _saveCustomerPhoneSession(context, body);
+        return (ok: true, message: "");
+      }
+      return (
+        ok: false,
+        message: _errorText(r.data, "Could not reset your password."),
+      );
+    } catch (e) {
+      debugPrint("!!! [customerPhoneResetPassword] $e");
+      return (
+        ok: false,
+        message: "Check your internet connection and try again.",
+      );
+    }
+  }
+
   /// After Google/Apple: the required form (address / region) first, then
   /// the skippable phone screen. Uses the app navigator because the sign-in
   /// screen is already gone.

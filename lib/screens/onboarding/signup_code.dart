@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pinput/pinput.dart';
@@ -175,15 +176,15 @@ class _SignupCodeScreenState extends State<SignupCodeScreen> {
       height: 56,
       textStyle: ptstyle(size: 22, weight: 700, color: ch.onSurface),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.black.withOpacity(0.08)),
       ),
     );
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6F8),
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F6F8),
+        backgroundColor: Neu.bg(context),
         scrolledUnderElevation: 0,
       ),
       body: GestureDetector(

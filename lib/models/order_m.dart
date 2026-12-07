@@ -71,6 +71,11 @@ class Order {
   /// Where the phone itself is (setting up, ready, locked, yours...).
   final PhoneState? phoneState;
 
+  /// Server-built order tracker + "I have received my phone" state. Draw the
+  /// tracker steps and the confirm button straight from this; never work it
+  /// out in the app. Null on older responses.
+  final OrderReceipt? receipt;
+
   /// "cash" (reserved, paid in person at the shop) or "installment"
   /// (also when missing, on older orders).
   final String saleMode;
@@ -117,6 +122,7 @@ class Order {
     this.deviceStatus,
     this.standing,
     this.phoneState,
+    this.receipt,
     this.saleMode = "installment",
     this.cashReference,
     this.cashQrPayload,
@@ -166,6 +172,12 @@ class Order {
       deviceStatus: json['device_status']?.toString(),
       standing: RepaymentStanding.tryParse(json['repayment_standing']),
       phoneState: PhoneState.tryParse(json['phone_state']),
+      receipt:
+          json['receipt'] is Map
+              ? OrderReceipt.fromJson(
+                Map<String, dynamic>.from(json['receipt']),
+              )
+              : null,
       saleMode: (json['sale_mode']?.toString() ?? "installment").toLowerCase(),
       cashReference: json['cash_checkout_reference']?.toString(),
       cashQrPayload: json['cash_checkout_qr_payload']?.toString(),
@@ -231,6 +243,86 @@ class Order {
     }
     final s = orderStatus.replaceAll("_", " ");
     return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1).toLowerCase();
+  }
+}
+
+/// One step on the order tracker. [state] is done | current | upcoming. Show
+/// the steps exactly as sent, in order — the list differs from order to order.
+class ReceiptStep {
+  final String key;
+  final String label;
+  final String state;
+
+  ReceiptStep({required this.key, required this.label, required this.state});
+
+  factory ReceiptStep.fromJson(Map<String, dynamic> json) => ReceiptStep(
+    key: json['key']?.toString() ?? "",
+    label: json['label']?.toString() ?? "",
+    state: (json['state']?.toString() ?? "upcoming").toLowerCase(),
+  );
+
+  bool get isDone => state == "done";
+  bool get isCurrent => state == "current";
+  bool get isUpcoming => !isDone && !isCurrent;
+}
+
+/// The `receipt` object on every order: the tracker steps and everything the
+/// "I have received my phone" flow needs. All of it is server-decided.
+class OrderReceipt {
+  /// Show the confirm button only when this is true.
+  final bool canConfirm;
+
+  /// The customer has already confirmed they have the phone.
+  final bool received;
+  final DateTime? receivedAt;
+
+  /// The shop says it handed the phone over (tracker only; not the customer's
+  /// own confirmation).
+  final bool shopMarkedDelivered;
+
+  /// A short line to show on the confirm card.
+  final String? prompt;
+
+  /// Send this back on confirm so a changed-terms race is caught.
+  final String? termsVersion;
+
+  /// The points the customer agrees to, shown in the sheet.
+  final List<String> terms;
+
+  /// The tracker, in display order.
+  final List<ReceiptStep> steps;
+
+  OrderReceipt({
+    required this.canConfirm,
+    required this.received,
+    this.receivedAt,
+    required this.shopMarkedDelivered,
+    this.prompt,
+    this.termsVersion,
+    this.terms = const [],
+    this.steps = const [],
+  });
+
+  factory OrderReceipt.fromJson(Map<String, dynamic> json) {
+    List<String> strList(dynamic v) =>
+        v is List ? v.map((e) => "$e").where((e) => e.isNotEmpty).toList() : const [];
+    final rawSteps = json['steps'];
+    return OrderReceipt(
+      canConfirm: json['can_confirm'] == true,
+      received: json['received'] == true,
+      receivedAt: DateTime.tryParse("${json['received_at'] ?? ''}")?.toLocal(),
+      shopMarkedDelivered: json['shop_marked_delivered'] == true,
+      prompt: json['prompt']?.toString(),
+      termsVersion: json['terms_version']?.toString(),
+      terms: strList(json['terms']),
+      steps:
+          rawSteps is List
+              ? rawSteps
+                  .whereType<Map>()
+                  .map((x) => ReceiptStep.fromJson(Map<String, dynamic>.from(x)))
+                  .toList()
+              : const [],
+    );
   }
 }
 

@@ -21,6 +21,14 @@ class ReviewItem {
   final ReviewReply? reply;
   final bool isMine;
 
+  /// Helpful ("upvote") state. Mutable so a tap updates the card in place
+  /// without refetching the page.
+  int helpfulCount;
+  bool votedByMe;
+
+  /// Nobody can upvote their own review: hide the button when false.
+  final bool canVote;
+
   ReviewItem({
     required this.id,
     required this.type,
@@ -34,6 +42,9 @@ class ReviewItem {
     required this.edited,
     this.reply,
     required this.isMine,
+    this.helpfulCount = 0,
+    this.votedByMe = false,
+    this.canVote = false,
   });
 
   ReviewTarget get target =>
@@ -61,6 +72,9 @@ class ReviewItem {
               ? ReviewReply.fromJson(Map<String, dynamic>.from(json['reply']))
               : null,
       isMine: json['is_mine'] == true,
+      helpfulCount: _i(json['helpful_count']),
+      votedByMe: json['voted_by_me'] == true,
+      canVote: json['can_vote'] == true,
     );
   }
 }

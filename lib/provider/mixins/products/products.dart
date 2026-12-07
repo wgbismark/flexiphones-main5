@@ -1,6 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flexiphones/helpers/app_update.dart';
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -38,6 +39,69 @@ mixin Products on ChangeNotifier {
   List<ProductModel> recentlyViewedProducts = [];
 
   List<Vendor> vendors = [];
+
+  // --- Vendor search / filter (customer Vendors tab) ---
+  final TextEditingController vendorSearchController = TextEditingController();
+
+  /// Current typed query and selected region filter. Both feed [getVendors].
+  String vendorQuery = "";
+  String? vendorRegion;
+
+  /// Ghana regions the shops can be filtered by (sent with the list).
+  List<String> vendorRegions = [];
+
+  /// True only while a search/filter fetch is in flight (for the spinner).
+  bool searchingVendors = false;
+
+  /// True once the first vendor list has come back (even if it was empty),
+  /// so an empty search result shows "No shops found" instead of the
+  /// full-screen loading shimmer.
+  bool vendorsLoadedOnce = false;
+
+  Timer? _vendorDebounce;
+  CancelToken? _vendorCancel;
+  int _vendorSeq = 0;
+
+  /// Typed in the search box: wait 300 ms after the last key, then search.
+  void onVendorSearchChanged(String value) {
+    vendorQuery = value;
+    _vendorDebounce?.cancel();
+    _vendorDebounce =
+        Timer(const Duration(milliseconds: 300), () => searchVendors());
+    notifyListeners(); // keep the clear (x) button in sync
+  }
+
+  /// Tapping a region chip (null = All regions).
+  void setVendorRegion(String? region) {
+    if (vendorRegion == region) return;
+    vendorRegion = region;
+    searchVendors();
+  }
+
+  /// The X in the search box: clear the text and show everything again.
+  void clearVendorSearch() {
+    _vendorDebounce?.cancel();
+    vendorSearchController.clear();
+    vendorQuery = "";
+    searchVendors();
+  }
+
+  /// Runs a fresh search/filter from the current [vendorQuery]/[vendorRegion].
+  /// A newer call cancels the one in flight so results never arrive out of
+  /// order.
+  Future<void> searchVendors() async {
+    final seq = ++_vendorSeq;
+    _vendorCancel?.cancel();
+    final token = _vendorCancel = CancelToken();
+    searchingVendors = true;
+    vNextPAGE = null;
+    notifyListeners();
+    await getVendors(refresh: true, next: false, cancelToken: token);
+    if (seq != _vendorSeq) return; // superseded by a newer search
+    searchingVendors = false;
+    notifyListeners();
+  }
+
   List<Deal> topDeals = [];
   List<HotDeal> hotDeals = [];
 
@@ -334,31 +398,53 @@ mixin Products on ChangeNotifier {
     }
   }
 
-  Future<void> getVendors({required bool refresh, required bool next}) async {
+  Future<void> getVendors({
+    required bool refresh,
+    required bool next,
+    CancelToken? cancelToken,
+  }) async {
     if (next && vNextPAGE == null) {
       return;
     }
-    var response = await dio.get(
-      next ? "${ApiUrls.getVendors}?cursor=$vNextPAGE" : ApiUrls.getVendors,
-      options: Options(
-        headers: {
-          "Content-Type": "application/json",
-          'Authorization': 'Bearer ${userData?.token}',
-        },
-        validateStatus: (status) => true,
-      ),
-    );
+    // Carry the search text, region filter and cursor; the API keeps q and
+    // region across pages.
+    final qp = <String, dynamic>{};
+    final q = vendorQuery.trim();
+    if (q.isNotEmpty) qp['q'] = q;
+    if (vendorRegion != null) qp['region'] = vendorRegion;
+    if (next && vNextPAGE != null) qp['cursor'] = vNextPAGE;
 
-    if (response.statusCode == 200) {
-      var newV = VendorsResponse.fromJson(response.data).vendors;
-      if (refresh) {
-        vendors = newV.data;
-      } else {
-        vendors.addAll(newV.data);
+    try {
+      var response = await dio.get(
+        ApiUrls.getVendors,
+        queryParameters: qp.isEmpty ? null : qp,
+        cancelToken: cancelToken,
+        options: Options(
+          headers: {
+            "Content-Type": "application/json",
+            'Authorization': 'Bearer ${userData?.token}',
+          },
+          validateStatus: (status) => true,
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final parsed = VendorsResponse.fromJson(response.data);
+        final newV = parsed.vendors;
+        if (refresh) {
+          vendors = newV.data;
+        } else {
+          vendors.addAll(newV.data);
+        }
+        vNextPAGE = newV.nextCursor;
+        vPrevPAGE = newV.prevCursor;
+        if (parsed.regions.isNotEmpty) vendorRegions = parsed.regions;
+        vendorsLoadedOnce = true;
+        DS.storage.write(key: "vendors", value: '');
       }
-      vNextPAGE = newV.nextCursor;
-      vPrevPAGE = newV.prevCursor;
-      DS.storage.write(key: "vendors", value: '');
+    } on DioException catch (_) {
+      // Cancelled (a newer search started) or a transient network error:
+      // keep whatever list is already on screen.
     }
   }
 
@@ -619,6 +705,55 @@ mixin Products on ChangeNotifier {
       return (r.data is Map ? r.data['message']?.toString() : null) ??
           "Couldn't delete your review.";
     } catch (_) {
+      return "Check your internet connection and try again.";
+    }
+  }
+
+  /// Upvote a review as helpful, or remove the upvote. Updates the item in
+  /// place (optimistically, rolled back on failure) and returns an error
+  /// message, or null on success. Nobody can upvote their own review.
+  Future<String?> toggleReviewHelpful(ReviewItem r) async {
+    if (!r.canVote) return null;
+    final wasVoted = r.votedByMe;
+    final wasCount = r.helpfulCount;
+    // Optimistic flip so the tap feels instant.
+    r.votedByMe = !wasVoted;
+    r.helpfulCount = wasCount + (wasVoted ? -1 : 1);
+    if (r.helpfulCount < 0) r.helpfulCount = 0;
+    notifyListeners();
+    try {
+      final resp =
+          wasVoted
+              ? await dio.delete(
+                ApiUrls.reviewHelpful(r.id),
+                options: productRequestOptions,
+              )
+              : await dio.post(
+                ApiUrls.reviewHelpful(r.id),
+                options: productRequestOptions,
+              );
+      final body = resp.data is Map ? resp.data as Map : const {};
+      if (resp.statusCode == 200) {
+        // Trust the server's numbers.
+        if (body['helpful_count'] != null) {
+          r.helpfulCount =
+              int.tryParse("${body['helpful_count']}") ?? r.helpfulCount;
+        }
+        if (body['voted_by_me'] != null) {
+          r.votedByMe = body['voted_by_me'] == true;
+        }
+        notifyListeners();
+        return null;
+      }
+      // 403 own_review or anything else: roll back.
+      r.votedByMe = wasVoted;
+      r.helpfulCount = wasCount;
+      notifyListeners();
+      return body['message']?.toString() ?? "Couldn't register your vote.";
+    } catch (_) {
+      r.votedByMe = wasVoted;
+      r.helpfulCount = wasCount;
+      notifyListeners();
       return "Check your internet connection and try again.";
     }
   }

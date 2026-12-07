@@ -18,6 +18,7 @@ import 'package:flexiphones/screens/reviews/reviews.dart';
 import 'package:flexiphones/screens/reports/reports.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flexiphones/shared_widgets/image_preview.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart';
 import 'package:flexiphones/shared_widgets/shop_avatar.dart';
@@ -231,7 +232,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final stageH = MediaQuery.of(context).size.height * 0.5;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F4F7),
+      backgroundColor: Neu.bg(context),
       extendBodyBehindAppBar: true,
       // Own top bar (not AppBar actions) so the buttons keep a fixed size
       // and the bag's count badge is never cut off.
@@ -378,11 +379,11 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 // Soft spotlight
                 Positioned.fill(
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: RadialGradient(
-                        center: Alignment(0, -0.1),
+                        center: const Alignment(0, -0.1),
                         radius: 0.9,
-                        colors: [Colors.white, Color(0xFFF2F4F7)],
+                        colors: [Neu.card(context), Neu.bg(context)],
                       ),
                     ),
                   ),
@@ -504,7 +505,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             offset: const Offset(0, -24),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F6F8),
+                color: Neu.bg(context),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(32),
                 ),
@@ -786,7 +787,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                               child: Container(
                                 height: 46,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF2F4F7),
+                                  color: Neu.card(context),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Row(
@@ -875,6 +876,35 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                     ],
                                   ],
                                 ),
+                                if ((product.vendor?.location ?? "")
+                                    .trim()
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.location_on_rounded,
+                                        size: 13,
+                                        color: ch.onSurfaceVariant.withOpacity(
+                                          0.7,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Flexible(
+                                        child: Text(
+                                          product.vendor!.location.trim(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: ptstyle(
+                                            size: 11.5,
+                                            weight: 500,
+                                            color: ch.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                                 const SizedBox(height: 2),
                                 Text(
                                   signedIn
@@ -1128,7 +1158,7 @@ class _BuyBar extends StatelessWidget {
         color:
             inBag
                 ? const Color(0xFF30A14E).withOpacity(0.12)
-                : const Color(0xFFF2F4F7),
+                : Neu.card(context),
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -1380,8 +1410,8 @@ class _ErrorScreen extends StatelessWidget {
               Container(
                 width: 80,
                 height: 80,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF2F4F7),
+                decoration: BoxDecoration(
+                  color: Neu.card(context),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -1450,7 +1480,7 @@ class PDShimmer extends StatelessWidget {
                   child: Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Neu.card(context),
                       borderRadius: BorderRadius.circular(_T.rCard),
                     ),
                   ),
@@ -1459,7 +1489,7 @@ class PDShimmer extends StatelessWidget {
               const SizedBox(height: _T.s24),
               Align(
                 alignment: Alignment.centerLeft,
-                child: Container(height: 22, width: 220, color: Colors.white),
+                child: Container(height: 22, width: 220, color: Neu.card(context)),
               ),
               const SizedBox(height: _T.s24),
               Column(
@@ -1470,7 +1500,7 @@ class PDShimmer extends StatelessWidget {
                     child: Container(
                       height: 12,
                       width: double.infinity,
-                      color: Colors.white,
+                      color: Neu.card(context),
                     ),
                   ),
                 ),
@@ -1485,7 +1515,7 @@ class PDShimmer extends StatelessWidget {
                       height: 80,
                       width: 90,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Neu.card(context),
                         borderRadius: BorderRadius.circular(_T.rTile),
                       ),
                     ),
@@ -1500,7 +1530,7 @@ class PDShimmer extends StatelessWidget {
                       height: 48,
                       margin: const EdgeInsets.only(right: 8),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Neu.card(context),
                         borderRadius: BorderRadius.circular(_T.rPill),
                       ),
                     ),
@@ -1510,7 +1540,7 @@ class PDShimmer extends StatelessWidget {
                       height: 48,
                       margin: const EdgeInsets.only(left: 8),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Neu.card(context),
                         borderRadius: BorderRadius.circular(_T.rPill),
                       ),
                     ),
@@ -1578,7 +1608,7 @@ class _Card extends StatelessWidget {
       width: double.infinity,
       padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -1670,7 +1700,7 @@ class _StorageChip extends StatelessWidget {
         curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? _blue.withOpacity(0.07) : const Color(0xFFF5F6F8),
+          color: selected ? _blue.withOpacity(0.07) : Neu.card(context),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected ? _blue : Colors.transparent,
@@ -1752,7 +1782,7 @@ class _Highlight extends StatelessWidget {
       margin: const EdgeInsets.only(right: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -1866,15 +1896,19 @@ class _DetailSkeleton extends StatelessWidget {
       width: w,
       height: hh,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(r),
       ),
     );
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6F8),
+      backgroundColor: Neu.bg(context),
       body: Shimmer.fromColors(
-        baseColor: const Color(0xFFE6E9EE),
-        highlightColor: const Color(0xFFF7F8FA),
+        baseColor: Neu.isDark(context)
+            ? const Color(0xFF2B3039)
+            : const Color(0xFFE6E9EE),
+        highlightColor: Neu.isDark(context)
+            ? const Color(0xFF363C47)
+            : const Color(0xFFF7F8FA),
         period: const Duration(milliseconds: 1200),
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),

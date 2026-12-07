@@ -14,6 +14,38 @@
       },
       "oauth_client": [
         {
+          "client_id": "489413845763-c6j8qjib3humlcori4vt9oe0djejiso6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.wgghana.flexiphones",
+            "certificate_hash": "0aba8b4cc69cbbb28a62452336d6ef2659f8fa8b"
+          }
+        },
+        {
+          "client_id": "489413845763-j8fernqn330787olcrulu0l9t56nudmr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.wgghana.flexiphones",
+            "certificate_hash": "f25f12ce0215c7ee90eece506c0c0f9268cd6d79"
+          }
+        },
+        {
+          "client_id": "489413845763-rgrigtc6qtbmi3mltau9at9nf0iqcldk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.wgghana.flexiphones",
+            "certificate_hash": "e2174b8079a01085952e91d390bed375510b1c20"
+          }
+        },
+        {
+          "client_id": "489413845763-vb607dveta4nev37u1kug3caklp7rj6v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.wgghana.flexiphones",
+            "certificate_hash": "66bf16605d4d2b48d85387f2e7b14d183e166165"
+          }
+        },
+        {
           "client_id": "489413845763-k1bdvu40o3n3sqr0ao7574rusa8d98s6.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +61,13 @@
             {
               "client_id": "489413845763-k1bdvu40o3n3sqr0ao7574rusa8d98s6.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "489413845763-g8dt46psak981ntsrlrq8nqti6gdr54g.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.wgghana.flexiphones"
+              }
             }
           ]
         }

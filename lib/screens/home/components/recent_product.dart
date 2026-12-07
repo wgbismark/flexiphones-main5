@@ -6,6 +6,7 @@ import 'package:flexiphones/models/product_m.dart';
 import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/screens/browse/sub_pages.dart/product_details.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
@@ -173,7 +174,7 @@ class PDShimmer extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Neu.card(context),
                 borderRadius: BorderRadius.circular(12),
               ),
             ),

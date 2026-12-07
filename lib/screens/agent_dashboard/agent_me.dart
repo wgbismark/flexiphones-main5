@@ -10,12 +10,12 @@ import 'package:flexiphones/screens/profile/add_phone.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flexiphones/shared_widgets/ghana_card_field.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-const _blue = Color(0xFF0071E3);
-const _bg = Color(0xFFF2F4F7);
+const _blue = Color(0xFF0071E3);
 
 /// The agent's profile: an Agent / Customer switch at the top, an ID-card
 /// style header with the promo code, quick stats, the details list and
@@ -128,7 +128,7 @@ class AgentMe extends StatelessWidget {
     final active = a?.isActive ?? false;
 
     return ColoredBox(
-      color: _bg,
+      color: Neu.bg(context),
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
@@ -401,7 +401,7 @@ class AgentMe extends StatelessWidget {
               height: 52,
               child: TextButton.icon(
                 style: TextButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: Neu.bg(context),
                   foregroundColor: const Color(0xFFE5484D),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),

@@ -5,6 +5,7 @@ import 'package:flexiphones/helpers/api_helper.dart';
 import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/screens/profile/add_phone.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -424,9 +425,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       "address": "Address",
     };
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6F8),
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F6F8),
+        backgroundColor: Neu.bg(context),
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: !widget.complete,
         title: Text(
@@ -468,7 +469,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           color: _blue,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFFF5F6F8),
+                            color: Neu.card(context),
                             width: 3,
                           ),
                         ),
@@ -497,7 +498,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             const SizedBox(height: 22),
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Neu.card(context),
                 borderRadius: BorderRadius.circular(18),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -542,7 +543,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Neu.card(context),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(

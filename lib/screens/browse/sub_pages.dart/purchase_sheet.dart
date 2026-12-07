@@ -4,6 +4,7 @@ import 'package:flexiphones/models/price_model.dart';
 import 'package:flexiphones/models/product_m.dart';
 import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart'
     show colorNamesOf, swatchFor, titleCase;
 import 'package:flutter/material.dart';
@@ -173,7 +174,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
                     height: 64,
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF2F4F7),
+                      color: Neu.card(context),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Image.network(
@@ -485,7 +486,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
     child: Container(
       height: 110,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(18),
       ),
     ),

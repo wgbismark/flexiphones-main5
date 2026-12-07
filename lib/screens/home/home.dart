@@ -99,21 +99,22 @@ class _HomeState extends State<Home> {
                   SliverToBoxAdapter(
                     child: FadeSlideIn(child: _Header(signedIn: signedIn)),
                   ),
-                  if (signedIn)
-                    SliverToBoxAdapter(
-                      child: FadeSlideIn(
-                        delay: const Duration(milliseconds: 60),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 2, 20, 22),
-                          child: _SearchWell(
-                            onTap: () {
-                              p.getFilteredProducts();
-                              p.enableSearching();
-                            },
-                          ),
+                  // Search is open to everyone (the API needs no login);
+                  // guests can search, filter and browse all phones.
+                  SliverToBoxAdapter(
+                    child: FadeSlideIn(
+                      delay: const Duration(milliseconds: 60),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 22),
+                        child: _SearchWell(
+                          onTap: () {
+                            p.getFilteredProducts();
+                            p.enableSearching();
+                          },
                         ),
                       ),
                     ),
+                  ),
                   // An agent on the shopping side without a customer
                   // account: say so, and offer to sign in with the same email.
                   if (!signedIn && p.isAgentAccount)
@@ -335,7 +336,7 @@ class _SearchWell extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Neu.card(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.black.withOpacity(0.06)),
         ),
@@ -533,7 +534,7 @@ class _PromoCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Container(color: const Color(0xFFE9ECF1)),
+          Container(color: Neu.card(context)),
           if (deal.image.isNotEmpty)
             Image.network(
               deal.image,
@@ -740,7 +741,7 @@ class _BrandBubble extends StatelessWidget {
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Neu.card(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: selected ? Neu.blue : Colors.black.withOpacity(0.06),
@@ -872,7 +873,7 @@ class _RecentBubble extends StatelessWidget {
         width: 214,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Neu.card(context),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -894,7 +895,7 @@ class _RecentBubble extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorBuilder:
                       (_, _, _) => Container(
-                        color: const Color(0xFFF2F4F7),
+                        color: Neu.card(context),
                         padding: const EdgeInsets.all(10),
                         child: Opacity(
                           opacity: 0.4,
@@ -1048,7 +1049,7 @@ class _ProductGrid extends StatelessWidget {
               highlightColor: ch.onSurface.withOpacity(0.09),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Neu.card(context),
                   borderRadius: BorderRadius.circular(28),
                 ),
               ),
@@ -1248,7 +1249,7 @@ class _AgentShopperCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(

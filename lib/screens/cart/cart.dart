@@ -8,14 +8,14 @@ import 'package:flexiphones/screens/order_confirmation/confirm_order.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/missed_payment_guard.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart'
     show swatchFor, titleCase;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-const _blue = Color(0xFF0071E3);
-const _bg = Color(0xFFF2F4F7);
+const _blue = Color(0xFF0071E3);
 
 /// The bag: one card per phone (swipe left to remove), a round tick to
 /// pick what to check out, and a pinned summary with what's due today and
@@ -61,7 +61,7 @@ class ShoppingCartScreenState extends State<ShoppingCartScreen> {
     }
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Neu.bg(context),
       body: Column(
         children: [
           // Header
@@ -363,7 +363,7 @@ class _BagItem extends StatelessWidget {
               height: 80,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: _bg,
+                color: Neu.bg(context),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Image.network(

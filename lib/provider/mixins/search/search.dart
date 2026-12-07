@@ -32,11 +32,27 @@ mixin Search on BaseNotifier {
   void setSearchText(kw) {
     searchController.text = kw;
     notifyListeners();
+    getFilteredProducts();
   }
 
+  Timer? _debounce;
+
+  /// Called on every keystroke in the search box. Refreshes the clear/search
+  /// icon at once, then waits 300 ms after the last key before searching and
+  /// cancels any previous in-flight request (doc "app_tips").
+  void onSearchChanged() {
+    notifyListeners();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), getFilteredProducts);
+  }
+
+  /// Clear the box and bring back the full list (empty q lists everything).
   void clearSearchController() {
-    getFilteredProducts();
+    _debounce?.cancel();
     searchController.clear();
+    rMinController.clear();
+    rMaxController.clear();
+    getFilteredProducts();
   }
 
   void enableSearching({bool? change}) {
@@ -89,8 +105,18 @@ mixin Search on BaseNotifier {
   }
 
   Timer? srcT;
+  // Cancels the request in flight when a new search starts, and a sequence
+  // number so a slow earlier response can never overwrite a newer one.
+  CancelToken? _searchCancel;
+  int _searchSeq = 0;
+
   Future<void> getFilteredProducts() async {
-    srcT?.cancel();
+    // Cancel whatever is in flight, then stamp this search as the latest.
+    _searchCancel?.cancel("superseded");
+    final cancel = CancelToken();
+    _searchCancel = cancel;
+    final seq = ++_searchSeq;
+
     searchingProduct = true;
     notifyListeners();
     final query = searchController.text.trim();
@@ -108,8 +134,10 @@ mixin Search on BaseNotifier {
       max = temp;
     }
 
-    // Start building query parameters
-    Map<String, String> params = {'query': query};
+    // Start building query parameters. The API's search param is `q`; an
+    // empty `q` lists everything (doc), which is what we want when the box
+    // is cleared.
+    Map<String, String> params = {'q': query};
 
     if (min != null && min > 0) {
       params['min_price'] = min.toString();
@@ -125,64 +153,30 @@ mixin Search on BaseNotifier {
     _searchParams = params;
     searchNextCursor = null;
 
-    final response = await _searchRequest(params);
+    try {
+      final response = await _searchRequest(params, cancelToken: cancel);
+      if (seq != _searchSeq) return; // a newer search has started
+      if (response.statusCode == 200) {
+        final page = SearchResult.fromJson(response.data).data;
+        filteredProducts = page.products;
+        searchNextCursor = page.nextCursor;
 
-    if (response.statusCode == 200) {
-      final page = SearchResult.fromJson(response.data).data;
-      filteredProducts = page.products;
-      searchNextCursor = page.nextCursor;
-
-      srcT = Timer(Duration(seconds: 1), () async {
-        query.isEmpty ? null : await addSearch(query);
-      });
-    } else {}
-
-    // if (reset) {
-    //   locationS = "All";
-    //   rMinController.text = "0";
-    //   rMaxController.text = "0";
-    //   // filteredProducts = products;
-    //   searchingProduct = false;
-    //   notifyListeners();
-    //   return;
-    // }
-
-    // filteredProducts =
-    //     products!.products!.data.where((product) {
-    //       final double price = product. ?? 0;
-    //       final String name = "${product.brand.toLowerCase()} ${product.model.toLowerCase()}";
-    //       final String storeName =
-    //           product['store']?['name']?.toLowerCase() ?? '';
-    //       final String storeAddress =
-    //           product['store']?['address']?.toLowerCase() ?? '';
-    //       final String installment =
-    //           product['installment']?.toLowerCase() ?? '';
-
-    //       final bool matchesPrice = price >= minPrice && price <= maxPrice;
-    //       final bool matchesLocation =
-    //           location.isEmpty ||
-    //           location == "All" ||
-    //           storeAddress.contains(location.toLowerCase());
-
-    //       final bool matchesDuration =
-    //           paymentDuration.isEmpty ||
-    //           paymentDuration.any(
-    //             (duration) => installment.contains(duration.toLowerCase()),
-    //           );
-
-    //       final bool matchesWord =
-    //           word.isEmpty ||
-    //           name.contains(word.toLowerCase()) ||
-    //           storeName.contains(word.toLowerCase());
-
-    //       return matchesPrice &&
-    //           matchesLocation &&
-    //           matchesDuration &&
-    //           matchesWord;
-    //     }).toList();
-
-    searchingProduct = false;
-    notifyListeners();
+        if (query.isNotEmpty) {
+          srcT?.cancel();
+          srcT = Timer(const Duration(seconds: 1), () => addSearch(query));
+        }
+      }
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) return; // superseded by a newer search
+      debugPrint("!!! [getFilteredProducts] $e");
+    } catch (e) {
+      debugPrint("!!! [getFilteredProducts] $e");
+    } finally {
+      if (seq == _searchSeq) {
+        searchingProduct = false;
+        notifyListeners();
+      }
+    }
   }
 
   // Cursor paging for search: the next page reuses the exact filters of
@@ -191,16 +185,21 @@ mixin Search on BaseNotifier {
   String? searchNextCursor;
   bool loadingMoreSearch = false;
 
-  Future<Response> _searchRequest(Map<String, String> params) {
+  Future<Response> _searchRequest(
+    Map<String, String> params, {
+    CancelToken? cancelToken,
+  }) {
     final uri = Uri.parse(
       ApiUrls.searchProducts,
     ).replace(queryParameters: params);
     return dio.get(
       uri.toString(),
+      cancelToken: cancelToken,
       options: Options(
         headers: {
           "Content-Type": "application/json",
-          'Authorization': 'Bearer ${userData?.token}',
+          if (userData?.token != null)
+            'Authorization': 'Bearer ${userData?.token}',
         },
         validateStatus: (_) => true,
       ),

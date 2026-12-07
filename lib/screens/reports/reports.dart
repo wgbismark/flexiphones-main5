@@ -1,6 +1,7 @@
 import 'package:flexiphones/models/report_m.dart';
 import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -207,7 +208,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                 else ...[
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F6F8),
+                      color: Neu.card(context),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -291,7 +292,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                               ? "Tell us what happened (needed)"
                               : "Anything else? (optional)",
                       filled: true,
-                      fillColor: const Color(0xFFF5F6F8),
+                      fillColor: Neu.card(context),
                       counterText: "",
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -451,9 +452,9 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     final ch = Theme.of(context).colorScheme;
     final list = _list;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6F8),
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F6F8),
+        backgroundColor: Neu.bg(context),
         scrolledUnderElevation: 0,
         title: Text("My reports", style: ptstyle(size: 16, weight: 600)),
         actions: [
@@ -504,7 +505,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                             return Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: Neu.card(context),
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: Column(

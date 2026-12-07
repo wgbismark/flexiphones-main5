@@ -375,29 +375,65 @@ class _VendorLine extends StatelessWidget {
       }
     }
     final name = vendor?.name.trim() ?? "";
-    if (name.isEmpty) return const SizedBox(height: 16);
+    // Keep the card's rhythm even when there's no shop to show.
+    if (name.isEmpty) return const SizedBox(height: 18);
     final verified = vendor?.isVerified ?? false;
-    return SizedBox(
-      height: 16,
-      child: Row(
-        children: [
-          // The shop's own picture when it has one, else its letter.
-          ShopAvatar(name: name, imageUrl: vendor?.image, size: 16),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ptstyle(size: 10.5, weight: 600, color: ch.onSurfaceVariant),
+    final location = vendor?.location.trim() ?? "";
+    // Shop name + tick on top, a quiet location hint below. Each line is
+    // ellipsised, so neither can overflow on the narrow grid card.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            // The shop's own picture when it has one, else its letter.
+            ShopAvatar(name: name, imageUrl: vendor?.image, size: 15),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ptstyle(
+                  size: 10.5,
+                  weight: 600,
+                  color: ch.onSurfaceVariant,
+                ),
+              ),
             ),
-          ),
-          if (verified) ...[
-            const SizedBox(width: 3),
-            const Icon(Icons.verified_rounded, size: 12, color: Neu.blue),
+            if (verified) ...[
+              const SizedBox(width: 3),
+              const Icon(Icons.verified_rounded, size: 11, color: Neu.blue),
+            ],
           ],
+        ),
+        if (location.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Icon(
+                Icons.location_on_rounded,
+                size: 10,
+                color: ch.onSurfaceVariant.withOpacity(0.55),
+              ),
+              const SizedBox(width: 2),
+              Flexible(
+                child: Text(
+                  location,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ptstyle(
+                    size: 9.5,
+                    weight: 400,
+                    color: ch.onSurfaceVariant.withOpacity(0.85),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

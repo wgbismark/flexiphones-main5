@@ -21,7 +21,11 @@ class _SearchPState extends State<SearchP> {
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      Provider.of<SharedProvider>(context, listen: false).getRecentSearches();
+      final p = Provider.of<SharedProvider>(context, listen: false);
+      p.getRecentSearches();
+      // Show everything by default (empty q lists all); clearing the box
+      // brings the full list back here too.
+      p.getFilteredProducts();
     });
     super.initState();
   }
@@ -68,18 +72,11 @@ class _SearchPState extends State<SearchP> {
                           sharedProvider.searchController.text.isNotEmpty
                               ? IconButton(
                                 onPressed:
-                                    () => setState(() {
-                                      sharedProvider.search = false;
-                                      sharedProvider.enableSearching();
-                                      sharedProvider.clearSearchController();
-                                    }),
+                                    () => sharedProvider.clearSearchController(),
                                 icon: Icon(Icons.close_rounded),
                               )
                               : Icon(Icons.search),
-                      onChange: (value) async {
-                        sharedProvider.onUpdateSearch();
-                        await sharedProvider.getFilteredProducts();
-                      },
+                      onChange: (value) => sharedProvider.onSearchChanged(),
                     ),
                   ),
                 ),
@@ -139,10 +136,9 @@ class _SearchPState extends State<SearchP> {
                     label: "",
                     hintText: "Mini. Price",
                     controller: sharedProvider.rMinController,
+                    keyboardType: TextInputType.number,
                     contentPadding: EdgeInsets.symmetric(horizontal: 10),
-                    onChange:
-                        (value) async =>
-                            await sharedProvider.getFilteredProducts(),
+                    onChange: (value) => sharedProvider.onSearchChanged(),
                   ),
                 ),
 
@@ -154,10 +150,9 @@ class _SearchPState extends State<SearchP> {
                     label: "",
                     hintText: "Max. Price",
                     controller: sharedProvider.rMaxController,
+                    keyboardType: TextInputType.number,
                     contentPadding: EdgeInsets.symmetric(horizontal: 10),
-                    onChange:
-                        (value) async =>
-                            await sharedProvider.getFilteredProducts(),
+                    onChange: (value) => sharedProvider.onSearchChanged(),
                   ),
                 ),
               ],
@@ -217,75 +212,93 @@ class _SearchPState extends State<SearchP> {
               ],
             ),
           SizedBox(height: 5),
-          if (sharedProvider.filteredProducts.isEmpty)
-            Expanded(
-              child: Center(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(height: 30),
-                    Icon(
-                      Icons.error_outline_rounded,
-                      color: ch.onSurfaceVariant.withOpacity(0.3),
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      "Not Found!.",
-                      textAlign: TextAlign.center,
-                      style: ptstyle(
-                        size: 12,
-                        weight: 600,
-                        color: ch.onSurfaceVariant.withOpacity(0.5),
+          Expanded(
+            // One area: a spinner on the first load, a friendly empty state,
+            // or the results grid (same card as Home; the next page loads
+            // near the end).
+            child:
+                sharedProvider.searchingProduct &&
+                        sharedProvider.filteredProducts.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : sharedProvider.filteredProducts.isEmpty
+                    ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 40,
+                            color: ch.onSurfaceVariant.withOpacity(0.3),
+                          ),
+                          SizedBox(height: 10),
+                          Text(
+                            "No phones found",
+                            textAlign: TextAlign.center,
+                            style: ptstyle(
+                              size: 13,
+                              weight: 600,
+                              color: ch.onSurfaceVariant.withOpacity(0.6),
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            "Try a different word or clear the search.",
+                            textAlign: TextAlign.center,
+                            style: ptstyle(
+                              size: 11,
+                              weight: 400,
+                              color: ch.onSurfaceVariant.withOpacity(0.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                    : NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (n.metrics.axis == Axis.vertical &&
+                            n.metrics.extentAfter < 500 &&
+                            sharedProvider.searchNextCursor != null) {
+                          sharedProvider.loadMoreSearch();
+                        }
+                        return false;
+                      },
+                      child: GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+                        gridDelegate: productGridDelegate,
+                        itemCount: sharedProvider.filteredProducts.length,
+                        itemBuilder: (context, index) {
+                          final product =
+                              sharedProvider.filteredProducts[index]
+                                  .toProductModel();
+                          return FadeSlideIn(
+                            key: ValueKey("s-${product.id}"),
+                            delay: Duration(milliseconds: 40 * (index % 6)),
+                            child: ProductTile(
+                              product: product,
+                              isFavorite: sharedProvider.isFavorite(product.id),
+                              onFavorite:
+                                  sharedProvider.userData == null
+                                      ? null
+                                      : () => sharedProvider.toggleFavorite(
+                                        context,
+                                        product,
+                                      ),
+                              onTap: () {
+                                sharedProvider.getProductDetails(
+                                  product.id,
+                                  context,
+                                );
+                                NavigationHelper.push(
+                                  context,
+                                  ProductDetailsPage(productId: product.id),
+                                );
+                              },
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-          Expanded(
-            // Same card as Home (it shows the shop too); the next page of
-            // this search loads near the end.
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (n) {
-                if (n.metrics.axis == Axis.vertical &&
-                    n.metrics.extentAfter < 500 &&
-                    sharedProvider.searchNextCursor != null) {
-                  sharedProvider.loadMoreSearch();
-                }
-                return false;
-              },
-              child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
-                gridDelegate: productGridDelegate,
-                itemCount: sharedProvider.filteredProducts.length,
-                itemBuilder: (context, index) {
-                  final product =
-                      sharedProvider.filteredProducts[index].toProductModel();
-                  return FadeSlideIn(
-                    key: ValueKey("s-${product.id}"),
-                    delay: Duration(milliseconds: 40 * (index % 6)),
-                    child: ProductTile(
-                      product: product,
-                      isFavorite: sharedProvider.isFavorite(product.id),
-                      onFavorite:
-                          sharedProvider.userData == null
-                              ? null
-                              : () => sharedProvider.toggleFavorite(
-                                context,
-                                product,
-                              ),
-                      onTap: () {
-                        sharedProvider.getProductDetails(product.id, context);
-                        NavigationHelper.push(
-                          context,
-                          ProductDetailsPage(productId: product.id),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
           ),
         ],
       ),

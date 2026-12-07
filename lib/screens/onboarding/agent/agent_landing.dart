@@ -4,6 +4,7 @@ import 'package:flexiphones/screens/onboarding/agent/agent_signin.dart';
 import 'package:flexiphones/screens/onboarding/agent/agent_signup.dart';
 import 'package:flexiphones/screens/onboarding/agent/become_agent.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -160,7 +161,7 @@ class AgentLanding extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
+                      backgroundColor: Neu.bg(context),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),

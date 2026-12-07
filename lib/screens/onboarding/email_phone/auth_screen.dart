@@ -6,9 +6,11 @@ import 'package:flexiphones/helpers/social_auth.dart';
 import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/screens/onboarding/agent/agent_phone_signin.dart';
 import 'package:flexiphones/screens/onboarding/agent/agent_signup.dart';
+import 'package:flexiphones/screens/onboarding/email_phone/customer_phone_signin.dart';
 import 'package:flexiphones/screens/onboarding/forgot_password.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/material.dart';
@@ -17,8 +19,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
-const _blue = Color(0xFF0071E3);
-const _bg = Color(0xFFF2F4F7);
+const _blue = Color(0xFF0071E3);
 
 enum _SignUpRole { customer, agent }
 
@@ -232,7 +233,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Neu.bg(context),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: SafeArea(
@@ -432,6 +433,13 @@ class _AuthScreenState extends State<AuthScreen> {
               onPressed: () => _handleAppleAuth(context),
               busy: _appleBusy,
             ),
+            const SizedBox(height: 10),
+            _PhoneAuthButton(
+              onPressed: () => NavigationHelper.push(
+                context,
+                const CustomerPhoneSignin(),
+              ),
+            ),
             const SizedBox(height: 12),
             const _AgreeLine(),
             const SizedBox(height: 18),
@@ -617,6 +625,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 10),
+            _PhoneAuthButton(
+              onPressed: () => NavigationHelper.push(
+                context,
+                const CustomerPhoneSignin(),
+              ),
+            ),
             const SizedBox(height: 12),
             const _AgreeLine(),
           ],
@@ -744,7 +759,7 @@ class _TabSwitch extends StatelessWidget {
                 width: w,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Neu.card(context),
                     borderRadius: BorderRadius.circular(100),
                     boxShadow: [
                       BoxShadow(
@@ -1189,7 +1204,7 @@ class _GoogleAuthButtonState extends State<_GoogleAuthButton>
           height: 54,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Neu.card(context),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: Colors.black.withOpacity(0.08)),
             boxShadow: [
@@ -1425,6 +1440,48 @@ class _AppleAuthButton extends StatelessWidget {
             Text(
               busy ? 'Signing in…' : 'Continue with Apple',
               style: ptstyle(size: 15, weight: 700, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Continue with phone number" — customer phone sign-up / sign-in, same
+/// size and place as the Google and Apple buttons.
+class _PhoneAuthButton extends StatelessWidget {
+  const _PhoneAuthButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = Theme.of(context).colorScheme;
+    return PressScale(
+      onTap: onPressed,
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: ch.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: ch.onSurfaceVariant.withOpacity(0.25)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.phone_iphone_rounded, size: 20, color: _blue),
+            const SizedBox(width: 10),
+            Text(
+              'Continue with phone number',
+              style: ptstyle(size: 15, weight: 700, color: ch.onSurface),
             ),
           ],
         ),

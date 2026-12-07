@@ -3,6 +3,7 @@ import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flexiphones/shared_widgets/input_field.dart';
 import 'package:flexiphones/shared_widgets/smart_button.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -178,7 +179,7 @@ class _ReferFriendsPageState extends State<ReferFriendsPage> {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: Neu.bg(context),
                   foregroundColor: const Color(0xFF1D1D1F),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

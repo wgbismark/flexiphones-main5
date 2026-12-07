@@ -4,6 +4,7 @@ import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/screens/onboarding/email_phone/email_signin.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -12,7 +13,6 @@ import 'package:provider/provider.dart';
 const _blue = Color(0xFF0071E3);
 const _star = Color(0xFFFF9F0A);
 const _red = Color(0xFFE5484D);
-const _bg = Color(0xFFF2F4F7);
 
 // ===========================================================================
 // Summary block for the product and store pages
@@ -528,9 +528,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     final mine = s?.myReview;
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: _bg,
+        backgroundColor: Neu.bg(context),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -598,6 +598,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       ),
                     for (final (key, label) in const [
                       ("newest", "Newest"),
+                      ("helpful", "Most helpful"),
                       ("highest", "Highest"),
                       ("lowest", "Lowest"),
                       ("oldest", "Oldest"),
@@ -882,7 +883,7 @@ class ReviewCard extends StatelessWidget {
               margin: const EdgeInsets.only(left: 12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _bg,
+                color: Neu.bg(context),
                 borderRadius: BorderRadius.circular(14),
                 border: const Border(left: BorderSide(color: _blue, width: 3)),
               ),
@@ -927,6 +928,39 @@ class ReviewCard extends StatelessWidget {
               ],
             ),
           ],
+          // "Helpful" (upvote). Interactive when the viewer may vote (never
+          // on their own review), else a quiet count.
+          if (!compact && (r.canVote || r.helpfulCount > 0)) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (r.canVote)
+                  _HelpfulButton(review: r)
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.thumb_up_rounded,
+                        size: 13,
+                        color: ch.onSurfaceVariant.withOpacity(0.6),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        r.helpfulCount == 1
+                            ? "1 found this helpful"
+                            : "${r.helpfulCount} found this helpful",
+                        style: ptstyle(
+                          size: 11.5,
+                          weight: 500,
+                          color: ch.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -942,6 +976,81 @@ class ReviewCard extends StatelessWidget {
       Color(0xFF0A9396),
     ];
     return colors[(initial.isEmpty ? 0 : initial.codeUnitAt(0)) % colors.length];
+  }
+}
+
+/// The "Helpful" upvote button. Toggles the vote through the provider (which
+/// updates the review in place) and animates the thumb when it flips.
+class _HelpfulButton extends StatefulWidget {
+  const _HelpfulButton({required this.review});
+  final ReviewItem review;
+
+  @override
+  State<_HelpfulButton> createState() => _HelpfulButtonState();
+}
+
+class _HelpfulButtonState extends State<_HelpfulButton> {
+  bool _busy = false;
+
+  Future<void> _toggle() async {
+    if (_busy) return;
+    HapticFeedback.selectionClick();
+    setState(() => _busy = true);
+    final err = await Provider.of<SharedProvider>(context, listen: false)
+        .toggleReviewHelpful(widget.review);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(behavior: SnackBarBehavior.floating, content: Text(err)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = Theme.of(context).colorScheme;
+    final r = widget.review;
+    final voted = r.votedByMe;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _toggle,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: voted ? _blue.withOpacity(0.1) : ch.onSurface.withOpacity(0.04),
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(
+            color: voted ? _blue.withOpacity(0.4) : Colors.transparent,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedScale(
+              scale: voted ? 1.12 : 1,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              child: Icon(
+                voted ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
+                size: 14,
+                color: voted ? _blue : ch.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              r.helpfulCount > 0 ? "Helpful · ${r.helpfulCount}" : "Helpful",
+              style: ptstyle(
+                size: 12,
+                weight: voted ? 700 : 500,
+                color: voted ? _blue : ch.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -1354,9 +1463,9 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
   Widget build(BuildContext context) {
     final ch = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: _bg,
+        backgroundColor: Neu.bg(context),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,

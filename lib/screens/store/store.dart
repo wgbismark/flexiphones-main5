@@ -769,7 +769,7 @@ class _StoreShimmer extends StatelessWidget {
       height: h,
       width: w ?? double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(r),
       ),
     );
@@ -852,7 +852,7 @@ class _LocationsState extends State<_Locations> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Neu.card(context),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(

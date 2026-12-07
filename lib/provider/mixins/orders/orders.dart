@@ -824,6 +824,84 @@ mixin Orders on BaseNotifier {
     return [];
   }
 
+  /// POST orders/{id}/received — the customer confirms the phone is in hand.
+  /// `review` (when present) says which of the shop/phone can now be rated.
+  /// On success the order is refetched so the tracker and card update.
+  Future<({int status, String message, bool received, Map<String, dynamic>? review})>
+      confirmOrderReceived(int orderId, String? termsVersion) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.orderReceived(orderId),
+        data: {
+          "has_phone": true,
+          "agree": true,
+          if (termsVersion != null) "terms_version": termsVersion,
+        },
+        options: Options(headers: _authHeaders, validateStatus: (_) => true),
+      );
+      final data = r.data is Map ? Map<String, dynamic>.from(r.data) : const {};
+      final msg =
+          data["message"]?.toString() ??
+          (r.statusCode == 200
+              ? "Thank you. We have recorded that you received your phone."
+              : "Couldn't confirm. Please try again.");
+      if (r.statusCode == 200) {
+        await getOrder(orderId, silent: true);
+        final rec = data["receipt"];
+        return (
+          status: 200,
+          message: msg,
+          received: rec is Map ? rec["received"] == true : true,
+          review: data["review"] is Map
+              ? Map<String, dynamic>.from(data["review"])
+              : null,
+        );
+      }
+      // 409 terms_changed: pull the order again so the sheet shows new terms.
+      if (r.statusCode == 409) await getOrder(orderId, silent: true);
+      return (status: r.statusCode ?? 0, message: msg, received: false, review: null);
+    } catch (e) {
+      debugPrint("!!! [confirmOrderReceived] $e");
+      return (
+        status: 0,
+        message: "Check your internet connection and try again.",
+        received: false,
+        review: null,
+      );
+    }
+  }
+
+  /// POST /v1/reports — "I have not received it". 409 already_reported means a
+  /// report is already open (show its message).
+  Future<({int status, String message})> reportNotReceived(
+    int orderId, {
+    String? message,
+  }) async {
+    try {
+      final r = await dio.post(
+        ApiUrls.reports,
+        data: {
+          "target": "order",
+          "reason": "not_received",
+          "order_id": orderId,
+          if (message != null && message.trim().isNotEmpty)
+            "message": message.trim(),
+        },
+        options: Options(headers: _authHeaders, validateStatus: (_) => true),
+      );
+      final data = r.data is Map ? Map<String, dynamic>.from(r.data) : const {};
+      final msg =
+          data["message"]?.toString() ??
+          (r.statusCode == 200 || r.statusCode == 201
+              ? "Thanks — we've told the FlexiPhones team."
+              : "Couldn't send your report. Please try again.");
+      return (status: r.statusCode ?? 0, message: msg);
+    } catch (e) {
+      debugPrint("!!! [reportNotReceived] $e");
+      return (status: 0, message: "Check your internet connection and try again.");
+    }
+  }
+
   /// Keeps the orders list in step with a freshly fetched order.
   void _replaceInList(Order fresh) {
     final i = orders.indexWhere((o) => o.id == fresh.id);

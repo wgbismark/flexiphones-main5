@@ -6,16 +6,16 @@ import 'package:flexiphones/screens/browse/sub_pages.dart/product_details.dart';
 import 'package:flexiphones/screens/profile/vendor_ad.dart';
 import 'package:flexiphones/screens/store/store.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/input_field.dart';
 import 'package:flexiphones/shared_widgets/loadingList.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart';
 import 'package:flexiphones/shared_widgets/space_divider.dart';
 import 'package:flexiphones/shared_widgets/store_card.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:visibility_detector/visibility_detector.dart';
-import 'package:animation_list/animation_list.dart';
 
 class Browse extends StatefulWidget {
   const Browse({super.key});
@@ -24,7 +24,6 @@ class Browse extends StatefulWidget {
   State<Browse> createState() => _BrowseState();
 }
 
-@override
 class _BrowseState extends State<Browse> with SingleTickerProviderStateMixin {
   TabController? tabController;
   @override
@@ -76,7 +75,7 @@ class _BrowseState extends State<Browse> with SingleTickerProviderStateMixin {
             padding: EdgeInsets.symmetric(horizontal: 10),
             child:
                 sharedProvider.products.isEmpty ||
-                        (sharedProvider.vendors.isEmpty &&
+                        (!sharedProvider.vendorsLoadedOnce &&
                             sharedProvider.userData != null)
                     ? Padding(
                       padding: const EdgeInsets.only(top: 20.0),
@@ -152,86 +151,9 @@ class _BrowseState extends State<Browse> with SingleTickerProviderStateMixin {
                             },
                           ),
                         ),
-                        // Guests have no Vendors tab (and can.t swipe to it),
-                        // but the controller still needs two pages.
-                        AnimationList(
-                            animationDirection: AnimationDirection.vertical,
-                            duration: 200,
-                            reBounceDepth: 0,
-                            controller: sharedProvider.listScrollControllerV,
-                            // children: (context, index) => SDivider(),
-                            padding: EdgeInsets.only(top: 10),
-                            //    itemCount: sharedProvider.vendors.length,
-                            children: List.generate(
-                              sharedProvider.vendors.length + 1,
-                              (index) {
-                                if (sharedProvider.vendors.length == index) {
-                                  return Center(
-                                    child: SizedBox(
-                                      height: 30,
-                                      width: 30,
-                                      child: IconButton.filledTonal(
-                                        style: IconButton.styleFrom(
-                                          backgroundColor: ch.primaryFixed
-                                              .withOpacity(0.2),
-                                          padding: EdgeInsets.all(0),
-                                        ),
-                                        onPressed:
-                                            () => sharedProvider.moreData(
-                                              type: RefreshParam.vendors,
-                                              context: context,
-                                              refresh: true,
-                                            ),
-                                        icon: Icon(
-                                          Icons.refresh_rounded,
-                                          size: 24,
-                                          color: ch.primary,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }
-                                final store = sharedProvider.vendors[index];
-                                return VisibilityDetector(
-                                  onVisibilityChanged: (info) {
-                                    if (index ==
-                                            sharedProvider.vendors.length - 1 &&
-                                        !sharedProvider.refreshing_) {
-                                      sharedProvider.moreData(
-                                        type: RefreshParam.vendors,
-                                        context: context,
-                                      );
-                                    }
-                                  },
-                                  key: UniqueKey(),
-                                  child: StoreCard(
-                                    name: store.name,
-                                    image: store.image ?? "",
-                                    address: store.location,
-                                    state: store.status,
-                                    // FIX: closingTime is nullable (vendors may
-                                    // not have set business hours yet — see
-                                    // Vendor model). Use a null-aware call so
-                                    // this no longer fails to compile, and
-                                    // fall back to a placeholder when a vendor
-                                    // has no closing time set.
-                                    locations: store.branchCount + 1,
-                                    closing:
-                                        store.closingTime?.toAmPm() ?? "N/A",
-                                    onPressed: () async {
-                                      await sharedProvider.getVendorDetails(
-                                        store.id,
-                                      );
-                                      NavigationHelper.push(
-                                        context,
-                                        StoreInfoPage(store_id: store.id),
-                                      );
-                                    },
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
+                        // Vendors: search a shop by name + filter by region,
+                        // then the list (loads the next page near the end).
+                        _VendorsTab(provider: sharedProvider),
                       ],
                     ),
           ),
@@ -250,6 +172,227 @@ class _BrowseState extends State<Browse> with SingleTickerProviderStateMixin {
                     ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The Vendors tab: a search box to find a shop by name, region filter
+/// chips, then the list of shops. Empty query/region lists everything;
+/// clearing the box brings the full list back.
+class _VendorsTab extends StatelessWidget {
+  const _VendorsTab({required this.provider});
+  final SharedProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = Theme.of(context).colorScheme;
+    final hasQuery = provider.vendorSearchController.text.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Search a shop by name.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          child: SizedBox(
+            height: 46,
+            child: FilledInput(
+              label: "",
+              hintText: "Search a shop",
+              controller: provider.vendorSearchController,
+              prefixIcon: Icons.search_rounded,
+              suffixIcon:
+                  hasQuery
+                      ? IconButton(
+                        splashRadius: 18,
+                        onPressed: () => provider.clearVendorSearch(),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      )
+                      : null,
+              onChange: (v) => provider.onVendorSearchChanged(v),
+            ),
+          ),
+        ),
+
+        // Filter by region.
+        if (provider.vendorRegions.isNotEmpty)
+          SizedBox(
+            height: 46,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(6, 10, 6, 2),
+              physics: const BouncingScrollPhysics(),
+              children: [
+                _RegionChip(
+                  label: "All",
+                  selected: provider.vendorRegion == null,
+                  onTap: () => provider.setVendorRegion(null),
+                ),
+                for (final r in provider.vendorRegions)
+                  _RegionChip(
+                    label: r,
+                    selected: provider.vendorRegion == r,
+                    onTap: () => provider.setVendorRegion(r),
+                  ),
+              ],
+            ),
+          ),
+
+        // List / loader / empty state, with a soft cross-fade between them.
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            switchInCurve: Curves.easeOut,
+            child:
+                provider.searchingVendors && provider.vendors.isEmpty
+                    ? const Center(
+                      key: ValueKey('v-load'),
+                      child: CircularProgressIndicator(),
+                    )
+                    : provider.vendors.isEmpty
+                    ? Center(
+                      key: const ValueKey('v-empty'),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.storefront_outlined,
+                            size: 42,
+                            color: ch.onSurfaceVariant.withOpacity(0.3),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            "No shops found",
+                            style: ptstyle(
+                              size: 13,
+                              weight: 600,
+                              color: ch.onSurfaceVariant.withOpacity(0.6),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            hasQuery || provider.vendorRegion != null
+                                ? "Try another name or region."
+                                : "Please check back soon.",
+                            style: ptstyle(
+                              size: 11,
+                              weight: 400,
+                              color: ch.onSurfaceVariant.withOpacity(0.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                    : NotificationListener<ScrollNotification>(
+                      key: const ValueKey('v-list'),
+                      onNotification: (n) {
+                        if (n.metrics.axis == Axis.vertical &&
+                            n.metrics.extentAfter < 400 &&
+                            provider.vNextPAGE != null &&
+                            !provider.refreshing_) {
+                          provider.moreData(
+                            type: RefreshParam.vendors,
+                            context: context,
+                          );
+                        }
+                        return false;
+                      },
+                      child: ListView.builder(
+                        controller: provider.listScrollControllerV,
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(6, 8, 6, 40),
+                        itemCount: provider.vendors.length + 1,
+                        itemBuilder: (context, index) {
+                          if (index == provider.vendors.length) {
+                            // Footer: a spinner only while the next page loads.
+                            return (provider.refreshing_ &&
+                                    provider.vNextPAGE != null)
+                                ? const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 18),
+                                  child: Center(
+                                    child: SizedBox(
+                                      height: 22,
+                                      width: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                : const SizedBox(height: 24);
+                          }
+                          final store = provider.vendors[index];
+                          return FadeSlideIn(
+                            key: ValueKey('v-${store.id}'),
+                            delay: Duration(milliseconds: 30 * (index % 8)),
+                            child: StoreCard(
+                              name: store.name,
+                              image: store.image ?? "",
+                              address: store.location,
+                              state: store.status,
+                              locations: store.branchCount + 1,
+                              closing: store.closingTime?.toAmPm() ?? "N/A",
+                              onPressed: () async {
+                                await provider.getVendorDetails(store.id);
+                                if (!context.mounted) return;
+                                NavigationHelper.push(
+                                  context,
+                                  StoreInfoPage(store_id: store.id),
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A pill the user taps to filter shops by region. Blue when selected.
+class _RegionChip extends StatelessWidget {
+  const _RegionChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: selected ? Neu.blue : ch.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(100),
+          ),
+          child: Text(
+            label,
+            style: ptstyle(
+              size: 12,
+              weight: selected ? 600 : 400,
+              color: selected ? Colors.white : ch.onSurfaceVariant,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -278,7 +421,7 @@ class PDShimmer extends StatelessWidget {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Neu.card(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),

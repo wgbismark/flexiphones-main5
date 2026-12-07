@@ -43,13 +43,15 @@ class MyApp extends StatelessWidget {
       light: lightTH,
       dark: darkTH,
       initial: AdaptiveThemeMode.light,
-      overrideMode: AdaptiveThemeMode.light,
       builder:
-          (theme, darkTheme) => MaterialApp(
+          // The second argument is the ACTIVE theme (light theme in light
+          // mode, dark theme in dark mode), so the in-app Light/Dark toggle
+          // actually takes effect. The first argument is always the light one.
+          (lightTheme, activeTheme) => MaterialApp(
             navigatorKey: sessionNavigatorKey,
             debugShowCheckedModeBanner: false,
             title: 'Flexi Phones',
-            theme: theme,
+            theme: activeTheme,
 
             builder: (context, child) {
               final MediaQueryData data = MediaQuery.of(context);

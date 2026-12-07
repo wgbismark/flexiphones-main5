@@ -21,12 +21,14 @@ import 'package:flexiphones/shared_widgets/payment_squares.dart';
 import 'package:flexiphones/provider/provider_class.dart';
 import 'package:flexiphones/screens/browse/bonus_c.dart';
 import 'package:flexiphones/screens/orders/components/call_details.dart';
+import 'package:flexiphones/screens/orders/components/order_tracker.dart';
 import 'package:flexiphones/screens/browse/sub_pages.dart/product_details.dart';
 import 'package:flexiphones/screens/orders/sub_pages/order_rating.dart';
 import 'package:flexiphones/shared_widgets/bgw.dart';
 import 'package:flexiphones/shared_widgets/confirmation_dialogue.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flexiphones/shared_widgets/space_divider.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
@@ -290,6 +292,17 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget>
                   // The phone's own status and where the payments stand.
                   OrderStatusChips(order: sharedProvider.orderData!),
                   const SizedBox(height: 12),
+                  // "Got your phone?" — the confirm-receipt card (only when the
+                  // server says can_confirm), then the order tracker.
+                  ReceiptConfirmCard(order: sharedProvider.orderData!),
+                  if (sharedProvider.orderData!.receipt != null &&
+                      sharedProvider.orderData!.receipt!.steps.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    OrderTracker(
+                      steps: sharedProvider.orderData!.receipt!.steps,
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   if (sharedProvider.orderDataPackages != null) ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10.0),
@@ -736,7 +749,7 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget>
                 height: 46,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
+                    backgroundColor: Neu.bg(context),
                     foregroundColor: const Color(0xFF1D1D1F),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1477,7 +1490,7 @@ class PDShimmer extends StatelessWidget {
               width: double.infinity,
               height: 100,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Neu.card(context),
                 borderRadius: BorderRadius.circular(12),
               ),
             ),

@@ -9,6 +9,7 @@ import 'package:flexiphones/screens/agent_dashboard/agent_earnings.dart'
 import 'package:flexiphones/screens/agent_dashboard/withdraw_sheet.dart';
 import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -17,8 +18,7 @@ import 'package:provider/provider.dart';
 const _violet = Color(0xFF7C4DFF);
 const _green = Color(0xFF30A14E);
 const _red = Color(0xFFE5484D);
-const _orange = Color(0xFFFF9F0A);
-const _bg = Color(0xFFF2F4F7);
+const _orange = Color(0xFFFF9F0A);
 
 String cedi(num v) => "₵${v.toDouble().toCommaSeparated(0, decimalPlaces: 2)}";
 
@@ -173,7 +173,7 @@ class _AgentWalletState extends State<AgentWallet> with WidgetsBindingObserver {
     final pending = p.withdrawals.where((x) => x.isPending).toList();
 
     return ColoredBox(
-      color: _bg,
+      color: Neu.bg(context),
       child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -477,7 +477,7 @@ class _BalanceCardState extends State<_BalanceCard>
                           child: Container(
                             height: 52,
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: Neu.card(context),
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Row(

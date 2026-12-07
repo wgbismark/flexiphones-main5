@@ -12,13 +12,13 @@ import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flexiphones/shared_widgets/payment_squares.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart' show titleCase;
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 const _blue = Color(0xFF0071E3);
 const _green = Color(0xFF30A14E);
-const _red = Color(0xFFE5484D);
-const _bg = Color(0xFFF2F4F7);
+const _red = Color(0xFFE5484D);
 
 /// Repayments: a progress ring over everything owed, the green/red day
 /// squares (tap red days to pay just those), one card per running plan
@@ -142,9 +142,9 @@ class _RepaymentCalendarState extends State<RepaymentCalendar> {
       ..sort((a, b) => b.datePaid.compareTo(a.datePaid));
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: _bg,
+        backgroundColor: Neu.bg(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -692,7 +692,7 @@ class _Thumb extends StatelessWidget {
       height: size,
       padding: EdgeInsets.all(size * 0.12),
       decoration: BoxDecoration(
-        color: _bg,
+        color: Neu.bg(context),
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
       child: Image.network(

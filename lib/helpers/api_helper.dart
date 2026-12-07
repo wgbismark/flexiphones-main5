@@ -102,6 +102,8 @@ class ApiUrls {
   static const createVendorReview = "$base/v1/create-vendor-review";
   static const createProductReview = "$base/v1/create-product-review";
   static String review(int id) => "$base/v1/reviews/$id"; // PUT / DELETE
+  // Upvote a review as helpful (POST) / remove the upvote (DELETE).
+  static String reviewHelpful(int id) => "$base/v1/reviews/$id/helpful";
   static const myReviews = "$base/v1/my-reviews";
   //?Vendors
   static const getVendors = "$base/v1/get-vendors";
@@ -123,6 +125,9 @@ class ApiUrls {
   static const reports = "$base/v1/reports";
   static String orderReceipts(int orderId) =>
       "$base/v1/orders/$orderId/receipts";
+  // "I have received my phone": GET reads the tracker + terms, POST confirms.
+  static String orderReceived(int orderId) =>
+      "$base/v1/orders/$orderId/received";
   static String repaymentStatus(int orderId, int since) =>
       "$base/v1/orders/$orderId/repayment-status?since=$since";
   // Payment squares: one phone, or all the customer's phones together.
@@ -175,6 +180,19 @@ class ApiUrls {
   // A signed-in customer becoming an agent (customer token)
   static const customerAgentStatusGET = "$customer/agent-status";
   static const customerBecomeAgentPST = "$customer/become-agent";
+
+  //?CUSTOMER — PHONE SIGN-UP / SIGN-IN (codes are 5 digits, 10 min).
+  // Doc "customer app: phone number sign-up / sign-in". Unlike the agent
+  // flow there is no "purpose": send-code then verify, and the server tells
+  // us whether it's an existing customer (signed_in) or a new number
+  // (registration_required) via the response `code`.
+  static const customerPhoneSendCodePST = "$customer/phone/send-code";
+  static const customerPhoneVerifyPST = "$customer/phone/verify";
+  static const customerPhoneRegisterPST = "$customer/phone/register";
+  static const customerPhoneLoginPST = "$customer/phone/login";
+  static const customerPhoneResetPasswordPST = "$customer/phone/reset-password";
+  // Set or change the password while signed in (customer token).
+  static const customerSetPasswordPST = "$customer/set-password";
 
   //?PARTNER — PHONE SIGN-IN / OTP (agents only; codes are 6 digits, 10 min)
   // purpose: login | register | reset

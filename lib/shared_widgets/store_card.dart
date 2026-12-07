@@ -113,25 +113,32 @@ class StoreCard extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.location_city_rounded,
-                                color: ch.onSurfaceVariant.withOpacity(0.5),
-                                size: 15,
-                              ),
-                              SizedBox(width: 3),
-                              Text(
-                                address.toString(),
-                                style: ptstyle(
-                                  size: 10,
-                                  weight: 400,
-                                  color: ch.onSurfaceVariant,
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.location_city_rounded,
+                                  color: ch.onSurfaceVariant.withOpacity(0.5),
+                                  size: 15,
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 3),
+                                Flexible(
+                                  child: Text(
+                                    address.toString(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: ptstyle(
+                                      size: 10,
+                                      weight: 400,
+                                      color: ch.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          SizedBox(width: 8),
                           SizedBox(
                             height: 30,
                             child: FilledButton.tonal(
@@ -198,12 +205,16 @@ class StoreCard extends StatelessWidget {
                             ),
                           ),
                           SizedBox(width: 5),
-                          Text(
-                            'Closes at $closing',
-                            style: ptstyle(
-                              size: 10,
-                              weight: 400,
-                              color: ch.onSurfaceVariant,
+                          Flexible(
+                            child: Text(
+                              'Closes at $closing',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ptstyle(
+                                size: 10,
+                                weight: 400,
+                                color: ch.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ],

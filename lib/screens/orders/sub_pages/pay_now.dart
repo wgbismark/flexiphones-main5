@@ -9,6 +9,7 @@ import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart' show titleCase;
 import 'package:flexiphones/shared_widgets/receipt_card.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -325,9 +326,9 @@ class _PayNowScreenState extends State<PayNowScreen> {
   Widget build(BuildContext context) {
     final ch = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6F8),
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F6F8),
+        backgroundColor: Neu.bg(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
@@ -393,7 +394,7 @@ class _PayNowScreenState extends State<PayNowScreen> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Neu.card(context),
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: ReceiptCard(receipt: receipt, onDone: done),
@@ -641,7 +642,7 @@ class _PayNowScreenState extends State<PayNowScreen> {
                                 value: v,
                                 minHeight: 5,
                                 color: const Color(0xFF34C759),
-                                backgroundColor: const Color(0xFFEDEFF3),
+                                backgroundColor: Neu.bg(context),
                               ),
                         ),
                       ),
@@ -760,7 +761,7 @@ class _PayNowScreenState extends State<PayNowScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Neu.card(context),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color:
@@ -933,7 +934,7 @@ class _PayNowScreenState extends State<PayNowScreen> {
         // ---- One button, always with the amount ----
         Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-          color: const Color(0xFFF5F6F8),
+          color: Neu.card(context),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1101,7 +1102,7 @@ class _Box extends StatelessWidget {
     width: double.infinity,
     padding: padding ?? const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Neu.card(context),
       borderRadius: BorderRadius.circular(20),
     ),
     child: child,
@@ -1119,8 +1120,8 @@ class _StepBtn extends StatelessWidget {
     child: Container(
       width: 34,
       height: 34,
-      decoration: const BoxDecoration(
-        color: Color(0xFFF2F4F7),
+      decoration: BoxDecoration(
+        color: Neu.card(context),
         shape: BoxShape.circle,
       ),
       child: Icon(icon, size: 18),
@@ -1201,7 +1202,7 @@ class _DayCapsuleState extends State<_DayCapsule>
       height: 34,
       padding: const EdgeInsets.only(left: 3, right: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Neu.card(context),
         borderRadius: BorderRadius.circular(100),
         border: Border.all(color: _red.withOpacity(0.28)),
         boxShadow: [

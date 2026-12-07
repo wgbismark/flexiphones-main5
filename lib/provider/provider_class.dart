@@ -48,8 +48,11 @@ abstract class BaseNotifier extends ChangeNotifier with Products, Cart, Notify  
   }
 }
 
+// NOTE: `Products` (and `Cart`) already come from BaseNotifier; they must not
+// be listed again here, or a private field in those mixins collides with
+// itself (private_collision_in_mixin_application).
 class SharedProvider extends BaseNotifier
-    with Cart, Products, Search, User, Orders, Agent, Session {
+    with Search, User, Orders, Agent, Session {
   SharedProvider() {
     installSession();
   }

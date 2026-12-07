@@ -8,6 +8,7 @@ import 'package:flexiphones/screens/agent_dashboard/agent_referrals.dart';
 import 'package:flexiphones/screens/agent_dashboard/agent_share.dart';
 import 'package:flexiphones/screens/agent_dashboard/components/agent_bottom_nav.dart';
 import 'package:flexiphones/screens/agent_dashboard/components/floating_wallet.dart';
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -73,7 +74,7 @@ class _AgentHomeShellState extends State<AgentHomeShell> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F4F7),
+      backgroundColor: Neu.bg(context),
       body: Stack(
         children: [
           Positioned.fill(

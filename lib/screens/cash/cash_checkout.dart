@@ -9,6 +9,7 @@ import 'package:flexiphones/shared_widgets/fade_slide_in.dart';
 import 'package:flexiphones/shared_widgets/generalwidgets.dart';
 import 'package:flexiphones/shared_widgets/product_tile.dart'
     show colorNamesOf, swatchFor, titleCase;
+import 'package:flexiphones/shared_widgets/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -19,8 +20,7 @@ import 'package:url_launcher/url_launcher.dart';
 const _ink = Color(0xFF1D1D1F);
 const _green = Color(0xFF30A14E);
 const _amber = Color(0xFFFF9F0A);
-const _red = Color(0xFFE5484D);
-const _bg = Color(0xFFF2F4F7);
+const _red = Color(0xFFE5484D);
 
 String _ghs(num v) => "GHS ${v.toDouble().toCommaSeparated(0, decimalPlaces: 2)}";
 
@@ -169,7 +169,7 @@ class _CashSheetState extends State<_CashSheet> {
                     height: 60,
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: _bg,
+                      color: Neu.bg(context),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Image.network(
@@ -686,9 +686,9 @@ class _CashReservationScreenState extends State<CashReservationScreen>
     final paid = _paid;
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Neu.bg(context),
       appBar: AppBar(
-        backgroundColor: _bg,
+        backgroundColor: Neu.bg(context),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -781,7 +781,7 @@ class _CashReservationScreenState extends State<CashReservationScreen>
                       child: QrImageView(
                         data: qr,
                         size: 220,
-                        backgroundColor: Colors.white,
+                        backgroundColor: Neu.bg(context),
                         eyeStyle: const QrEyeStyle(
                           eyeShape: QrEyeShape.circle,
                           color: _ink,
@@ -814,7 +814,7 @@ class _CashReservationScreenState extends State<CashReservationScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: _bg,
+                          color: Neu.bg(context),
                           borderRadius: BorderRadius.circular(100),
                         ),
                         child: Row(

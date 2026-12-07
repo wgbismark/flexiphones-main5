@@ -14,6 +14,20 @@ class Neu {
 
   static Color bg(BuildContext context) => isDark(context) ? _bgDark : _bgLight;
 
+  /// A raised card/surface colour that was hardcoded white in light-only
+  /// screens. White in light mode, a soft dark grey in dark mode.
+  static Color card(BuildContext context) =>
+      isDark(context) ? const Color(0xFF2B3039) : Colors.white;
+
+  /// Primary text colour for content on [card]/[bg]: near-black in light,
+  /// near-white in dark.
+  static Color text(BuildContext context) =>
+      isDark(context) ? const Color(0xFFEDEFF2) : const Color(0xFF1A1D22);
+
+  /// Muted/secondary text colour.
+  static Color subtext(BuildContext context) =>
+      isDark(context) ? const Color(0xFF9AA3AF) : const Color(0xFF6B7280);
+
   static Color _light(BuildContext c) =>
       isDark(c) ? const Color(0xFF2B3039) : Colors.white;
 
