@@ -48,7 +48,7 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
         targetSdk = 36
-        versionCode = 57
+        versionCode = 59
         versionName = flutter.versionName
     }
 

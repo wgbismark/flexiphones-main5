@@ -99,7 +99,63 @@ class ProductModel {
   final DateTime? updatedAt;
   final List<ProductStorage>? productStorages;
   final Vendor? vendor;
+
+  /// Shop summary the server now embeds on EVERY phone (list endpoints
+  /// included), so the shop's name + location can show on every card even
+  /// when the full `vendor` object isn't sent or the viewer is a guest.
+  final ProductShop? shop;
+
+  /// Running promotion, or null when the phone has no promotion.
+  final ProductPromotion? promotion;
+
+  /// Ready-made share link + text the server builds for this phone.
+  final ProductShare? share;
   final List<Review>? reviews;
+
+  /// Best shop name to show: the embedded `shop`, else the full `vendor`.
+  String get shopName {
+    final s = shop?.name.trim() ?? "";
+    if (s.isNotEmpty) return s;
+    return vendor?.name.trim() ?? "";
+  }
+
+  /// A short location hint: shop location, else its region, else the
+  /// vendor's location. Empty when nothing is known.
+  String get shopLocation {
+    final loc = shop?.location.trim() ?? "";
+    if (loc.isNotEmpty) return loc;
+    final region = shop?.region.trim() ?? "";
+    if (region.isNotEmpty) return region;
+    return vendor?.location.trim() ?? "";
+  }
+
+  /// Shop logo for the card avatar: embedded logo, else the vendor image.
+  String? get shopLogo {
+    final l = shop?.logoUrl?.trim() ?? "";
+    if (l.isNotEmpty) return l;
+    return vendor?.image;
+  }
+
+  /// Public web link to this phone, used for sharing. Prefers the server's
+  /// share url; otherwise built locally so sharing works even for guests and
+  /// before the backend ships the `share` field.
+  String get shareUrl {
+    final u = share?.url.trim() ?? "";
+    if (u.isNotEmpty) return u;
+    return "https://api.flexiphones.app/store/phones/$id";
+  }
+
+  /// Message for the native share sheet: server text when present, else a
+  /// tidy local one. Always ends with the link so previews render.
+  String get shareMessage {
+    final t = share?.text.trim() ?? "";
+    final text = t.isNotEmpty
+        ? t
+        : (fromPrice > 0
+            ? "$fullName from GHS ${fromPrice.toStringAsFixed(0)} on FlexiPhones"
+            : "$fullName on FlexiPhones");
+    return "$text\n$shareUrl";
+  }
 
   /// Lowest cash price across storages ("From GHS 1,000"); 0 when unknown.
   final double minPrice;
@@ -160,6 +216,9 @@ class ProductModel {
     required this.vendor,
     required this.fullName,
     required this.reviews,
+    this.shop,
+    this.promotion,
+    this.share,
   });
 
   factory ProductModel.fromJson(json) {
@@ -208,6 +267,15 @@ class ProductModel {
                   .map((x) => ProductStorage.fromJson(x)),
             ),
       vendor: json['vendor'] == null ? null : Vendor.fromJson(json['vendor']),
+      shop: json['shop'] is Map
+          ? ProductShop.fromJson(Map<String, dynamic>.from(json['shop']))
+          : null,
+      promotion: json['promotion'] is Map
+          ? ProductPromotion.fromJson(Map<String, dynamic>.from(json['promotion']))
+          : null,
+      share: json['share'] is Map
+          ? ProductShare.fromJson(Map<String, dynamic>.from(json['share']))
+          : null,
       reviews: json['reviews'] == null
           ? null
           : List<Review>.from(
@@ -233,12 +301,109 @@ class ProductModel {
         'updated_at': updatedAt?.toIso8601String(),
         'product_storages': productStorages?.map((x) => x.toJson()).toList(),
         'vendor': vendor?.toJson(),
+        if (shop != null) 'shop': shop!.toJson(),
+        if (promotion != null) 'promotion': promotion!.toJson(),
+        if (share != null) 'share': share!.toJson(),
         'reviews': reviews,
         'min_price': minPrice,
         'is_favorite': isFavorite,
         'views_count': viewsCount,
         'unique_views_count': uniqueViewsCount,
       };
+}
+
+/// Shop summary embedded on every phone. Every field but id/name can be
+/// null on the wire, so each is read defensively.
+class ProductShop {
+  final int id;
+  final String name;
+  final String location;
+  final String region;
+  final double? latitude;
+  final double? longitude;
+  final String phone;
+  final String? logoUrl;
+
+  ProductShop({
+    required this.id,
+    required this.name,
+    this.location = "",
+    this.region = "",
+    this.latitude,
+    this.longitude,
+    this.phone = "",
+    this.logoUrl,
+  });
+
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  factory ProductShop.fromJson(Map<String, dynamic> json) => ProductShop(
+        id: int.tryParse("${json['id'] ?? ''}") ?? 0,
+        name: json['name']?.toString() ?? "",
+        location: json['location']?.toString() ?? "",
+        region: json['region']?.toString() ?? "",
+        latitude: double.tryParse("${json['latitude'] ?? ''}"),
+        longitude: double.tryParse("${json['longitude'] ?? ''}"),
+        phone: json['phone']?.toString() ?? "",
+        logoUrl: (json['logo_url']?.toString().isNotEmpty ?? false)
+            ? json['logo_url'].toString()
+            : null,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'location': location,
+        'region': region,
+        'latitude': latitude,
+        'longitude': longitude,
+        'phone': phone,
+        'logo_url': logoUrl,
+      };
+}
+
+/// A running promotion on a phone. `offer` is words only and never changes
+/// the price; it can be null (show a "Hot deal" badge then).
+class ProductPromotion {
+  final String name;
+  final String? offer;
+  final DateTime? endsAt;
+
+  ProductPromotion({required this.name, this.offer, this.endsAt});
+
+  /// Short badge label: the offer when present, else a generic "Hot deal".
+  String get badge => (offer?.trim().isNotEmpty ?? false) ? offer!.trim() : "Hot deal";
+
+  factory ProductPromotion.fromJson(Map<String, dynamic> json) => ProductPromotion(
+        name: json['name']?.toString() ?? "",
+        offer: (json['offer']?.toString().isNotEmpty ?? false)
+            ? json['offer'].toString()
+            : null,
+        endsAt: json['ends_at'] == null
+            ? null
+            : DateTime.tryParse(json['ends_at'].toString()),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'offer': offer,
+        'ends_at': endsAt?.toIso8601String(),
+      };
+}
+
+/// Ready-made share payload the server builds for a phone.
+class ProductShare {
+  final String url;
+  final String text;
+
+  ProductShare({this.url = "", this.text = ""});
+
+  factory ProductShare.fromJson(Map<String, dynamic> json) => ProductShare(
+        url: json['url']?.toString() ?? "",
+        text: json['text']?.toString() ?? "",
+      );
+
+  Map<String, dynamic> toJson() => {'url': url, 'text': text};
 }
 
 /// GET /v1/brands — only brands the admin allows.

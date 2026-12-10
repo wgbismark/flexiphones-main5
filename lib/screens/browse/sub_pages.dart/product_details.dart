@@ -671,19 +671,42 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                           ),
                           if (product.uniqueViewsCount >= 10) ...[
                             const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                const _LiveDot(),
-                                const SizedBox(width: 8),
-                                Text(
-                                  "${product.uniqueViewsCount.toCommaSeparated(0, decimalPlaces: 0)} people have looked at this phone",
-                                  style: ptstyle(
-                                    size: 12,
-                                    weight: 500,
-                                    color: ch.onSurfaceVariant,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _blue.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(100),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const _LiveDot(),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.visibility_rounded,
+                                    size: 15,
+                                    color: _blue,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      product.uniqueViewsCount >= 100
+                                          ? "🔥 ${product.uniqueViewsCount.toCommaSeparated(0, decimalPlaces: 0)} people are eyeing this phone"
+                                          : "${product.uniqueViewsCount.toCommaSeparated(0, decimalPlaces: 0)} people viewed this phone",
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: ptstyle(
+                                        size: 12,
+                                        weight: 600,
+                                        color: ch.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ],
@@ -826,7 +849,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       onTap:
                           signedIn
                               ? () {
-                                final id = product.vendor?.id;
+                                final id = product.vendor?.id ?? product.shop?.id;
                                 if (id == null) return;
                                 p.getVendorDetails(id);
                                 widget.fromStor
@@ -843,8 +866,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       child: Row(
                         children: [
                           ShopAvatar(
-                            name: product.vendor?.name ?? "Seller",
-                            imageUrl: product.vendor?.image,
+                            name: product.shopName.isNotEmpty
+                                ? product.shopName
+                                : "Seller",
+                            imageUrl: product.shopLogo,
                             size: 44,
                           ),
                           const SizedBox(width: 12),
@@ -856,7 +881,9 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        product.vendor?.name ?? "Seller",
+                                        product.shopName.isNotEmpty
+                                            ? product.shopName
+                                            : "Seller",
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: ptstyle(
@@ -866,7 +893,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                         ),
                                       ),
                                     ),
-                                    if (product.vendor?.isVerified ?? false) ...[
+                                    if (product.vendor?.isVerified ??
+                                        product.shopName.isNotEmpty) ...[
                                       const SizedBox(width: 4),
                                       const Icon(
                                         Icons.verified_rounded,
@@ -876,9 +904,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                     ],
                                   ],
                                 ),
-                                if ((product.vendor?.location ?? "")
-                                    .trim()
-                                    .isNotEmpty) ...[
+                                if (product.shopLocation.isNotEmpty) ...[
                                   const SizedBox(height: 3),
                                   Row(
                                     children: [
@@ -892,7 +918,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                       const SizedBox(width: 3),
                                       Flexible(
                                         child: Text(
-                                          product.vendor!.location.trim(),
+                                          product.shopLocation,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: ptstyle(

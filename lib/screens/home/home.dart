@@ -48,6 +48,9 @@ class _HomeState extends State<Home> {
       final p = Provider.of<SharedProvider>(context, listen: false);
       if (p.brands.isEmpty) p.getBrands();
       if (p.userData != null && p.favoriteIds.isEmpty) p.getFavorites();
+      // Load every shop once (all pages) so each product card can show its
+      // shop name + location by vendor_id while the list API sends no `shop`.
+      if (p.userData != null) p.loadVendorLookup();
     });
   }
 
@@ -61,6 +64,7 @@ class _HomeState extends State<Home> {
       p.getRecentViewed(),
       p.getBrands(),
       if (p.userData != null) p.getFavorites(),
+      if (p.userData != null) p.loadVendorLookup(force: true),
     ]).timeout(const Duration(seconds: 15), onTimeout: () => []);
   }
 

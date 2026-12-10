@@ -448,6 +448,73 @@ mixin Products on ChangeNotifier {
     }
   }
 
+  // ------------------------------------------------------------------
+  // Shop-by-id cache (work-around while the product list sends only
+  // `vendor_id`, no `shop`). Loads EVERY shop once — all pages — so each
+  // product card can resolve its shop name + location by vendor_id. Kept
+  // separate from [vendors] so it never disturbs the Vendors-tab search.
+  // Signed-in only: the vendors endpoint needs a token.
+  // ------------------------------------------------------------------
+  final Map<int, Vendor> vendorLookup = {};
+  bool _vendorLookupLoading = false;
+  bool vendorLookupLoaded = false;
+
+  /// A shop by id from the cache (also checks any list already loaded for
+  /// the Vendors tab). Null until loaded or if the id isn't known yet.
+  Vendor? vendorForId(int? id) {
+    if (id == null) return null;
+    final hit = vendorLookup[id];
+    if (hit != null) return hit;
+    for (final v in vendors) {
+      if (v.id == id) return v;
+    }
+    return null;
+  }
+
+  /// Loads all shops (follows every page, per_page=50) into [vendorLookup].
+  /// Call once at startup when signed in. [force] reloads (e.g. when a card's
+  /// shop id wasn't found — a newly added shop).
+  Future<void> loadVendorLookup({bool force = false}) async {
+    if (userData == null) return;
+    if (_vendorLookupLoading) return;
+    if (vendorLookupLoaded && !force) return;
+    _vendorLookupLoading = true;
+    try {
+      String? cursor;
+      var pages = 0;
+      do {
+        final r = await dio.get(
+          ApiUrls.getVendors,
+          queryParameters: {
+            'per_page': '50',
+            if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+          },
+          options: Options(
+            headers: {
+              "Content-Type": "application/json",
+              'Authorization': 'Bearer ${userData?.token}',
+            },
+            validateStatus: (s) => true,
+          ),
+        );
+        if (r.statusCode != 200) break;
+        final parsed = VendorsResponse.fromJson(r.data);
+        for (final v in parsed.vendors.data) {
+          vendorLookup[v.id] = v;
+        }
+        if (parsed.regions.isNotEmpty) vendorRegions = parsed.regions;
+        cursor = parsed.vendors.nextCursor;
+        pages++;
+      } while (cursor != null && cursor.isNotEmpty && pages < 25);
+      vendorLookupLoaded = true;
+      notifyListeners(); // let cards fill in their shop name now
+    } catch (e) {
+      debugPrint("!!! [loadVendorLookup] $e");
+    } finally {
+      _vendorLookupLoading = false;
+    }
+  }
+
   Future<void> getTopDeals({required bool refresh, required bool next}) async {
     bool ofl = userData == null;
     if (next && tdNextPAGE == null) {

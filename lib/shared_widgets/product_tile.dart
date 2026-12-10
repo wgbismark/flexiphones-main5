@@ -8,6 +8,7 @@ import 'package:flexiphones/shared_widgets/shop_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Grid shape every product grid uses, so cards look the same everywhere.
 const productGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
@@ -313,6 +314,31 @@ class _ProductTileState extends State<ProductTile> {
                             ],
                           ),
                         ),
+                        // Share: builds a link locally, so it works for guests
+                        // too. Its own tap handler keeps it from opening the card.
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            SharePlus.instance.share(
+                              ShareParams(text: p.shareMessage),
+                            );
+                          },
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            margin: const EdgeInsets.only(right: 8),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: ch.onSurface.withOpacity(0.06),
+                            ),
+                            child: Icon(
+                              Icons.ios_share_rounded,
+                              size: 14,
+                              color: ch.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                         Container(
                           width: 28,
                           height: 28,
@@ -364,21 +390,26 @@ class _VendorLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ch = Theme.of(context).colorScheme;
+    // Watch the provider so the shop name fills in the moment the by-id
+    // vendor cache finishes loading (the product list only sends vendor_id).
+    final prov = Provider.of<SharedProvider>(context);
     var vendor = product.vendor;
-    if (vendor == null && product.vendorId != null) {
-      final list = Provider.of<SharedProvider>(context, listen: false).vendors;
-      for (final v in list) {
-        if (v.id == product.vendorId) {
-          vendor = v;
-          break;
-        }
-      }
-    }
-    final name = vendor?.name.trim() ?? "";
+    vendor ??= prov.vendorForId(product.vendorId);
+    // Prefer the shop summary the server now embeds on every phone, so the
+    // name + location show on every card — guests included — falling back to
+    // the full vendor object when the embedded shop isn't present.
+    final name = product.shopName.isNotEmpty
+        ? product.shopName
+        : (vendor?.name.trim() ?? "");
     // Keep the card's rhythm even when there's no shop to show.
     if (name.isEmpty) return const SizedBox(height: 18);
-    final verified = vendor?.isVerified ?? false;
-    final location = vendor?.location.trim() ?? "";
+    // Only verified shops are sent to customers, so treat a resolved shop as
+    // verified unless the full vendor explicitly says otherwise.
+    final verified = vendor?.isVerified ?? true;
+    final location = product.shopLocation.isNotEmpty
+        ? product.shopLocation
+        : (vendor?.location.trim() ?? "");
+    final logo = product.shopLogo ?? vendor?.image;
     // Shop name + tick on top, a quiet location hint below. Each line is
     // ellipsised, so neither can overflow on the narrow grid card.
     return Column(
@@ -388,7 +419,7 @@ class _VendorLine extends StatelessWidget {
         Row(
           children: [
             // The shop's own picture when it has one, else its letter.
-            ShopAvatar(name: name, imageUrl: vendor?.image, size: 15),
+            ShopAvatar(name: name, imageUrl: logo, size: 15),
             const SizedBox(width: 5),
             Flexible(
               child: Text(

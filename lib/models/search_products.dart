@@ -62,6 +62,7 @@ class SearchProduct {
   final DateTime updatedAt;
   final Vendor vendor;
   final List<ProductStorage> productStorages;
+  final ProductShop? shop;
 
   SearchProduct({
     required this.id,
@@ -79,6 +80,7 @@ class SearchProduct {
     required this.updatedAt,
     required this.vendor,
     required this.productStorages,
+    this.shop,
   });
 
   factory SearchProduct.fromJson(Map<String, dynamic> json) {
@@ -104,6 +106,9 @@ class SearchProduct {
       productStorages: List<ProductStorage>.from(
         json['product_storages'].map((x) => ProductStorage.fromJson(x)),
       ),
+      shop: json['shop'] is Map
+          ? ProductShop.fromJson(Map<String, dynamic>.from(json['shop']))
+          : null,
     );
   }
 
@@ -125,6 +130,7 @@ class SearchProduct {
     addedAt: null,
     productStorages: productStorages,
     vendor: vendor,
+    shop: shop,
     fullName: "$brand $model".trim(),
     reviews: null,
   );

@@ -87,6 +87,9 @@ class Deal {
   final int applicationsCount;
   final double? reviewsAvgRating;
 
+  /// Shop the server embeds on the deal, so the card shows its name/location.
+  final ProductShop? shop;
+
   Deal({
     required this.id,
     required this.vendorId,
@@ -104,6 +107,7 @@ class Deal {
     required this.reviewsCount,
     required this.applicationsCount,
     this.reviewsAvgRating,
+    this.shop,
   });
 
   factory Deal.fromJson(Map<String, dynamic> json) => Deal(
@@ -130,6 +134,9 @@ class Deal {
         json['reviews_avg_rating'] != null
             ? double.tryParse(json['reviews_avg_rating'] as String)
             : null,
+    shop: json['shop'] is Map
+        ? ProductShop.fromJson(Map<String, dynamic>.from(json['shop']))
+        : null,
   );
 
   /// As a ProductModel, so deals use the shared product card.
@@ -150,6 +157,7 @@ class Deal {
     addedAt: null,
     productStorages: null,
     vendor: null,
+    shop: shop,
     fullName: "$brand $model".trim(),
     reviews: null,
   );
